@@ -1,0 +1,86 @@
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { zipSync } from 'fflate';
+
+process.chdir(fileURLToPath(new URL('../', import.meta.url)));
+const modelName = 'pose_landmarker_lite.task';
+const modelUrl = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/' + modelName;
+const modelDigest = '59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a';
+const wasmRoot = 'node_modules/@mediapipe/tasks-vision/wasm/';
+const loaderName = 'vision_wasm_internal.js';
+const wasmName = 'vision_wasm_internal.wasm';
+const local = 'dist/local';
+const extension = 'dist/chrome-extension';
+
+async function modelBytes() {
+  const cached = path.join('.cache', modelName);
+  const verified = data => createHash('sha256').update(data).digest('hex') === modelDigest;
+  const previous = await readFile(cached).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (previous && verified(previous)) return previous;
+  const response = await fetch(modelUrl, { signal: AbortSignal.timeout(90000) });
+  if (!response.ok) throw Error('Model download failed with HTTP ' + response.status);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (!verified(bytes)) throw Error('Downloaded model failed its SHA-256 check.');
+  await mkdir('.cache', { recursive: true });
+  await writeFile(cached, bytes);
+  return bytes;
+}
+
+async function bundle(target) {
+  const result = await build({
+    entryPoints: ['apps/' + target + '/main.js'], bundle: true, write: false,
+    format: 'iife', target: 'chrome116', minify: true, legalComments: 'inline',
+  });
+  return result.outputFiles[0].text;
+}
+
+async function archive(directory, filename) {
+  const files = {};
+  for (const name of (await readdir(directory, { recursive: true, withFileTypes: true }))) {
+    if (!name.isFile()) continue;
+    const full = path.join(name.parentPath, name.name);
+    files[path.relative(directory, full).split(path.sep).join('/')] = await readFile(full);
+  }
+  const order = Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b, 'en')));
+  const packed = zipSync(order, { level: 6, mtime: new Date(2020, 0, 1) });
+  await writeFile('dist/' + filename, packed);
+}
+
+const [model, loader, wasm, shell, css, localJs, extJs, pkg, manifest] = await Promise.all([
+  modelBytes(), readFile(wasmRoot + loaderName), readFile(wasmRoot + wasmName),
+  readFile('packages/shared/shell.html', 'utf8'), readFile('packages/shared/style.css', 'utf8'),
+  bundle('local'), bundle('chrome-extension'), readFile('package.json', 'utf8').then(JSON.parse),
+  readFile('apps/chrome-extension/manifest.json', 'utf8').then(JSON.parse),
+]);
+if (pkg.version !== manifest.version) throw Error('Extension and package versions must match.');
+function page(style, scripts) {
+  return shell.replace('<!-- styles -->', () => style).replace('<!-- scripts -->', () => scripts);
+}
+const embedded = (id, bytes) => '<script type="application/octet-stream" id="' + id + '">' + bytes.toString('base64') + '</script>';
+const thirdParty = await readFile('third-party/NOTICE.txt', 'utf8') + '\n' + await readFile('third-party/Apache-2.0.txt', 'utf8');
+const singleFile = page('<style>' + css + '</style>', [
+  embedded('loader', loader), embedded('wasm', wasm), embedded('model', model),
+  '<script type="text/plain" id="third-party-licenses">' + thirdParty + '</script>',
+  '<script>' + localJs.replace(/<\/script/gi, '<\\/script') + '</script>',
+].join('\n'));
+
+await rm('dist', { recursive: true, force: true });
+await mkdir(local, { recursive: true });
+await mkdir(extension + '/assets', { recursive: true });
+await Promise.all([
+  writeFile(local + '/PostureBot.html', singleFile),
+  writeFile(extension + '/index.html', page('<link rel="stylesheet" href="style.css">', '<script src="app.js"></script>')),
+  writeFile(extension + '/app.js', extJs), writeFile(extension + '/style.css', css),
+  writeFile(extension + '/assets/' + modelName, model), writeFile(extension + '/assets/' + loaderName, loader),
+  writeFile(extension + '/assets/' + wasmName, wasm),
+  ...['manifest.json', 'background.js', 'icons'].map(name => cp('apps/chrome-extension/' + name, extension + '/' + name, { recursive: true })),
+  cp('third-party', extension + '/third-party', { recursive: true }),
+]);
+await archive(local, 'posture-bot-local.zip');
+await archive(extension, 'posture-bot-chrome.zip');
+console.log('Built dist/local/PostureBot.html, dist/chrome-extension/ and both distribution ZIPs.');

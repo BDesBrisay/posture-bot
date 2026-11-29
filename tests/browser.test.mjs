@@ -1,0 +1,144 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+import { unzipSync } from 'fflate';
+
+async function extract(name, destination) {
+  const files = unzipSync(await readFile(new URL('../dist/' + name, import.meta.url)));
+  for (const [name, bytes] of Object.entries(files)) {
+    const file = path.join(destination, name);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+  }
+}
+
+async function state(page, expected, timeout = 15000) {
+  await page.waitForFunction(s => [s, 'error'].includes(document.querySelector('#tile').dataset.state),
+    expected, { timeout });
+  assert.equal(await page.locator('#tile').getAttribute('data-state'), expected, await page.locator('#subtitle').innerText());
+}
+
+test('offline release archives work as a local file and an installed extension', { timeout: 180_000 }, async t => {
+  const temp = await mkdtemp(path.join(os.tmpdir(), 'posture-bot-'));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const ext = path.join(temp, 'extension');
+  await extract('posture-bot-chrome.zip', ext);
+  await extract('posture-bot-local.zip', temp);
+  const fixture = process.env.POSTURE_BOT_TEST_VIDEO;
+  const args = ['--load-extension=' + ext, '--disable-extensions-except=' + ext,
+    '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--enable-unsafe-swiftshader'];
+  if (fixture) args.push('--use-file-for-fake-video-capture=' + path.resolve(fixture));
+  const context = await chromium.launchPersistentContext(path.join(temp, 'profile'), { channel: 'chromium', args, headless: true });
+  t.after(() => context.close());
+  const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+  await context.setOffline(true);
+  const external = [];
+  context.on('request', req => { if (/^https?:/.test(req.url())) external.push(req.url()); });
+  const local = pathToFileURL(path.join(temp, 'PostureBot.html')).href;
+  const extensionUrl = new URL('index.html', worker.url()).href;
+
+  await t.test('toolbar launcher focuses the existing companion on a second launch', async () => {
+    await worker.evaluate(() => openCompanion());
+    await worker.evaluate(() => openCompanion());
+    const pages = context.pages().filter(p => p.url() === extensionUrl);
+    assert.equal(pages.length, 1);
+    await pages[0].close();
+  });
+
+  for (const [target, url] of [['local', local], ['extension', extensionUrl]]) {
+    await t.test(target + ' demo, preferences and responsive layouts', async () => {
+      const page = await context.newPage();
+      try {
+        await page.clock.install();
+        await page.goto(url);
+        await state(page, 'idle');
+        await page.getByRole('button', { name: 'Try demo' }).click();
+        await page.clock.runFor(4200);
+        await state(page, 'good');
+        assert.equal(await page.locator('video').evaluate(v => v.srcObject), null);
+        await page.getByRole('button', { name: 'Float on top' }).click();
+        await page.waitForFunction(() => documentPictureInPicture.window?.document.querySelector('#title')?.textContent === 'Good posture.');
+        await page.clock.runFor(8500);
+        await state(page, 'bad');
+        assert.equal(await page.evaluate(() => documentPictureInPicture.window.document.querySelector('#title').textContent), 'Sit back up.');
+        await page.evaluate(() => documentPictureInPicture.window.close());
+        assert.equal(await page.locator('#nudges').innerText(), '1');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        assert.equal(await page.locator('#tile').evaluate(el => getComputedStyle(el).animationName), 'none');
+        await page.clock.runFor(10_000);
+        await state(page, 'good');
+        await page.clock.runFor(3000);
+        await state(page, 'waiting');
+        await page.clock.runFor(3100);
+        await state(page, 'good');
+        await page.setViewportSize({ width: 375, height: 740 });
+        await page.getByRole('button', { name: 'Compact view' }).click();
+        assert.equal(await page.getByRole('button', { name: 'Full view' }).isVisible(), true);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        await page.getByRole('button', { name: 'End demo' }).click();
+        await state(page, 'stopped');
+        await page.getByRole('button', { name: 'Full view' }).click();
+        await page.locator('summary').click();
+        await page.locator('#delay').selectOption('2000');
+        await page.reload();
+        assert.equal(await page.locator('#delay').inputValue(), '2000');
+      } finally { await page.close(); }
+    });
+
+    await t.test(target + ' handles denied permission and a camera arriving after cancellation', async () => {
+      const page = await context.newPage();
+      try {
+        await page.goto(url);
+        await page.evaluate(() => {
+          navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+        });
+        await page.getByRole('button', { name: 'Start monitoring' }).click();
+        await state(page, 'error');
+        assert.match(await page.locator('#subtitle').innerText(), /permission was denied/);
+        await page.evaluate(() => {
+          navigator.mediaDevices.getUserMedia = () => new Promise(resolve => { window.finishPermission = resolve; });
+        });
+        await page.getByRole('button', { name: 'Start monitoring' }).click();
+        await page.getByRole('button', { name: 'Stop camera' }).click();
+        await page.evaluate(() => {
+          const stream = document.createElement('canvas').captureStream();
+          window.lateTrack = stream.getVideoTracks()[0];
+          window.finishPermission(stream);
+        });
+        await page.waitForFunction(() => window.lateTrack.readyState === 'ended');
+        await state(page, 'stopped');
+      } finally { await page.close(); }
+    });
+
+    await t.test(target + ' loads the real model, infers on fake camera frames and releases the device', async () => {
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      try {
+        await page.goto(url);
+        await page.getByRole('button', { name: 'Start monitoring' }).click();
+        // Chromium's default camera is a test pattern. An optional Y4M of a visible person permits positive calibration.
+        await state(page, fixture ? 'good' : 'waiting', 35000);
+        if (!fixture) assert.match(await page.locator('#subtitle').innerText(), /head and both shoulders/);
+        await page.evaluate(() => { window.testTrack = document.querySelector('video').srcObject.getVideoTracks()[0]; });
+        await page.getByRole('button', { name: 'Pause 5 min' }).click();
+        await state(page, 'paused');
+        assert.equal(await page.evaluate(() => window.testTrack.enabled), false);
+        await page.getByRole('button', { name: 'Resume now' }).click();
+        assert.equal(await page.evaluate(() => window.testTrack.enabled), true);
+        await page.locator('summary').click();
+        await page.getByRole('button', { name: 'Recalibrate' }).click();
+        await state(page, fixture ? 'good' : 'waiting', 20000);
+        await page.getByRole('button', { name: 'Stop camera' }).click();
+        await state(page, 'stopped');
+        assert.equal(await page.evaluate(() => window.testTrack.readyState), 'ended');
+        assert.deepEqual(errors, []);
+      } finally { await page.close(); }
+    });
+  }
+  assert.deepEqual(external, []);
+});

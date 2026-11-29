@@ -1,0 +1,8 @@
+Posture Bot includes Google MediaPipe Tasks Vision and the BlazePose GHUM pose landmarker lite model.
+MediaPipe Tasks Vision 0.10.22-rc.20250304, Copyright The MediaPipe Authors.
+Licensed under the Apache License, Version 2.0. See Apache-2.0.txt.
+Library source: https://github.com/google-ai-edge/mediapipe
+Model documentation: https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
+Model card: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf
+Model bundle: https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+The library and model run on the user's device. Posture Bot supplies the calibration and reminder logic.

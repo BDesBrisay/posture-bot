@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Posture Bot</title>
+  <!-- styles -->
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Posture Bot</div>
+      <button id="compact" class="quiet" aria-pressed="false">Compact view</button>
+    </header>
+    <section class="tile" id="tile" data-state="idle" aria-labelledby="title">
+      <div class="tile-content" role="status" aria-live="polite" aria-atomic="true">
+        <span id="tag" class="tag">Camera off</span>
+        <h1 id="title">Ready when you are.</h1>
+        <p id="subtitle">Sit comfortably. Your camera learns your starting position.</p>
+      </div>
+      <div class="diagram" aria-hidden="true">
+        <svg viewBox="0 0 160 184" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <g class="guides" stroke-width="1">
+            <path d="M46 9v159M16 70h130" stroke-dasharray="2 5"/>
+            <path d="M20 158h116M11 26v-8h8m122 0h8v8M11 149v8h8m122 0h8v-8"/>
+          </g>
+          <g class="chair" stroke-width="3">
+            <path d="M26 77l3 40q0 7 7 7h42m-22 1v23m-20 7 20-7 21 7"/>
+          </g>
+          <g stroke-width="4" class="body">
+            <g class="torso">
+              <path d="M49 54q-1 7-6 13l-4 35q-2 10 10 11"/>
+              <path d="M57 53q-1 7-6 11l14 19 24-1"/>
+              <path d="M49 53c-7-2-8-9-7-17 1-11 9-15 17-12 6 2 9 7 8 13l3 7-5 1c0 8-6 12-16 8z"/>
+            </g>
+            <path d="M48 113h34q5 0 6 6l5 26 12 2"/>
+          </g>
+          <g class="landmarks" stroke-width="2"><circle cx="45" cy="68" r="4"/><circle cx="46" cy="112" r="4"/></g>
+        </svg>
+      </div>
+      <div class="progress" id="progress"></div>
+    </section>
+    <div class="actions">
+      <button id="start" class="primary">Start monitoring</button>
+      <button id="demo">Try demo</button>
+      <button id="float" class="primary" hidden>Float on top ↗</button>
+      <button id="pause" hidden>Pause 5 min</button>
+      <button id="stop" hidden>Stop camera</button>
+    </div>
+    <p id="notice" role="status"></p>
+    <section class="session" aria-label="Session statistics">
+      <div class="section-title"><h2>This session</h2><span id="session-mode">Camera off</span></div>
+      <div class="metrics">
+        <div><span>Time in neutral</span><strong id="percent">—</strong></div>
+        <div><span>Posture nudges</span><strong id="nudges">0</strong></div>
+      </div>
+    </section>
+    <details id="settings">
+      <summary>Settings &amp; camera preview</summary>
+      <div class="settings-body">
+        <label>Sensitivity <select id="sense"><option value="1.35">Relaxed</option><option value="1" selected>Balanced</option><option value="0.75">Sensitive</option></select></label>
+        <label>Alert after <select id="delay"><option value="2000">2 seconds</option><option value="4000" selected>4 seconds</option><option value="7000">7 seconds</option><option value="10000">10 seconds</option></select></label>
+        <label>Gently pulse on red <input id="pulse" type="checkbox" checked></label>
+        <div class="preview">
+          <video id="video" autoplay muted playsinline aria-label="Mirrored camera preview"></video>
+          <p id="preview-hint">Your camera preview appears here when monitoring.</p>
+        </div>
+        <p>Keep your head and both shoulders in view. Recalibrate after moving your camera or chair.</p>
+        <button id="calibrate" disabled>Recalibrate</button>
+      </div>
+    </details>
+    <footer>Camera frames stay on this device. Nothing is recorded.</footer>
+  </main>
+  <!-- scripts -->
+</body>
+</html>
