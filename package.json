@@ -1,6 +1,6 @@
 {
   "name": "posture-bot",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,9 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/monitor.test.mjs",
-    "test:browser": "node --test tests/browser.test.mjs"
+    "test:browser": "node --test tests/browser.test.mjs",
+    "build:macos": "node scripts/build-macos.mjs",
+    "test:macos": "bash tests/macos.sh"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.22-rc.20250304"

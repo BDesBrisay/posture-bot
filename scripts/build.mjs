@@ -69,7 +69,7 @@ const singleFile = page('<style>' + css + '</style>', [
   '<script>' + localJs.replace(/<\/script/gi, '<\\/script') + '</script>',
 ].join('\n'));
 
-await rm('dist', { recursive: true, force: true });
+await Promise.all([local, extension].map(dir => rm(dir, { recursive: true, force: true })));
 await mkdir(local, { recursive: true });
 await mkdir(extension + '/assets', { recursive: true });
 await Promise.all([

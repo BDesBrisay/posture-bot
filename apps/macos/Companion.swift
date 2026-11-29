@@ -1,0 +1,236 @@
+import AppKit
+
+final class Companion: NSObject {
+    enum Mode { case idle, starting, live, paused, demo }
+
+    let item: NSStatusItem
+    private let menu = NSMenu()
+    private let heading = NSMenuItem()
+    private let detail = NSMenuItem()
+    private let startItem = NSMenuItem()
+    private let demoItem = NSMenuItem()
+    private let pauseItem = NSMenuItem()
+    private let recalibrateItem = NSMenuItem()
+    private let stopItem = NSMenuItem()
+    private let engine: Engine
+    private let camera: CameraInput
+    private let defaults: UserDefaults
+    private var mode = Mode.idle
+    private(set) var status = Indicator.idle
+    private var generation = 0
+    private var timer: Timer?
+    private var activity: NSObjectProtocol?
+    private var lastFrame = 0.0
+    private var demoStart = 0.0
+    private var resumeAt = Date.distantFuture
+    private var sensitivity: Double
+    private var delay: Int
+    private var now: Double { ProcessInfo.processInfo.systemUptime * 1000 }
+
+    init(engine: Engine, camera: CameraInput, defaults: UserDefaults = .standard) {
+        self.engine = engine
+        self.camera = camera
+        self.defaults = defaults
+        defaults.register(defaults: ["sensitivity": 1.0, "delay": 4000])
+        sensitivity = defaults.double(forKey: "sensitivity")
+        delay = defaults.integer(forKey: "delay")
+        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        super.init()
+        menu.autoenablesItems = false
+        heading.isEnabled = false
+        detail.isEnabled = false
+        menu.addItem(heading)
+        menu.addItem(detail)
+        menu.addItem(.separator())
+        add(startItem, "Start Monitoring", #selector(start))
+        add(demoItem, "Try Demo", #selector(demo))
+        add(pauseItem, "Pause for 5 Minutes", #selector(pauseOrResume))
+        add(recalibrateItem, "Recalibrate", #selector(recalibrate))
+        add(stopItem, "Stop Monitoring", #selector(stop))
+        menu.addItem(.separator())
+        options("Sensitivity", ["Relaxed", "Balanced", "Sensitive"], [135, 100, 75],
+                selected: Int((sensitivity * 100).rounded()), action: #selector(changeSensitivity(_:)))
+        options("Alert After", ["2 seconds", "4 seconds", "7 seconds", "10 seconds"], [2000, 4000, 7000, 10000],
+                selected: delay, action: #selector(changeDelay(_:)))
+        menu.addItem(.separator())
+        add(NSMenuItem(), "Quit Posture Bot", #selector(quit))
+        item.menu = menu
+        item.button?.image = Indicator.brand
+        item.button?.imagePosition = .imageLeading
+        present(.idle)
+    }
+
+    private func add(_ entry: NSMenuItem, _ title: String, _ action: Selector) {
+        entry.title = title
+        entry.action = action
+        entry.target = self
+        menu.addItem(entry)
+    }
+
+    private func options(_ title: String, _ labels: [String], _ values: [Int], selected: Int, action: Selector) {
+        let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let submenu = NSMenu(title: title)
+        for (label, value) in zip(labels, values) {
+            let entry = submenu.addItem(withTitle: label, action: action, keyEquivalent: "")
+            entry.target = self
+            entry.tag = value
+            entry.state = value == selected ? .on : .off
+        }
+        parent.submenu = submenu
+        menu.addItem(parent)
+    }
+
+    private func select(_ sender: NSMenuItem) {
+        sender.menu?.items.forEach { $0.state = $0 === sender ? .on : .off }
+    }
+
+    @objc private func changeSensitivity(_ sender: NSMenuItem) {
+        sensitivity = Double(sender.tag) / 100
+        defaults.set(sensitivity, forKey: "sensitivity")
+        select(sender)
+    }
+
+    @objc private func changeDelay(_ sender: NSMenuItem) {
+        delay = sender.tag
+        defaults.set(delay, forKey: "delay")
+        select(sender)
+    }
+
+    private func present(_ next: Indicator, note: String? = nil) {
+        status = next
+        let title = (mode == .demo ? "Demo · " : "") + next.label
+        heading.title = title
+        detail.title = note ?? ""
+        detail.isHidden = note == nil
+        let badge = NSTextAttachment()
+        badge.image = next.badge()
+        badge.bounds = NSRect(x: 0, y: -2.5, width: 14, height: 14)
+        item.button?.attributedTitle = NSAttributedString(attachment: badge)
+        item.button?.toolTip = "Posture Bot · " + title
+        item.button?.setAccessibilityLabel("Posture Bot, " + title)
+        let idle = mode == .idle
+        startItem.isHidden = !idle
+        demoItem.isHidden = !idle
+        stopItem.isHidden = idle
+        stopItem.title = mode == .demo ? "End Demo" : "Stop Monitoring"
+        pauseItem.isHidden = mode != .live && mode != .paused
+        pauseItem.title = mode == .paused ? "Resume Now" : "Pause for 5 Minutes"
+        recalibrateItem.isHidden = mode != .live
+    }
+
+    private func schedule(every seconds: Double, _ tick: @escaping () -> Void) {
+        timer?.invalidate()
+        let timer = Timer(timeInterval: seconds, repeats: true) { _ in tick() }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    @objc private func start() {
+        guard mode == .idle else { return }
+        engine.reset()
+        requestCamera()
+    }
+
+    private func requestCamera() {
+        generation += 1
+        let token = generation
+        mode = .starting
+        present(.starting)
+        camera.authorize { [weak self] allowed in
+            guard let self, self.generation == token else { return }
+            guard allowed else {
+                self.finish(error: "Allow Posture Bot in System Settings → Privacy & Security → Camera.")
+                return
+            }
+            self.mode = .live
+            self.activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
+                reason: "Updating the live posture indicator in the menu bar")
+            self.present(.starting)
+            self.lastFrame = self.now
+            self.camera.start(frame: { [weak self] frame, time in
+                guard let self, self.generation == token, self.mode == .live else { return }
+                // A delayed main queue must not present a stale frame as current posture.
+                guard self.now - time <= 1500 else { return }
+                self.lastFrame = time
+                self.update(self.engine.state(for: frame, time: time, sensitivity: self.sensitivity, delay: self.delay))
+            }, failure: { [weak self] message in
+                guard let self, self.generation == token else { return }
+                self.finish(error: message)
+            })
+            self.schedule(every: 0.5) { [weak self] in
+                guard let self, self.mode == .live, self.now - self.lastFrame > 1500 else { return }
+                self.lastFrame = .infinity // One interruption until a fresh frame arrives.
+                self.engine.interrupt()
+                self.present(.waiting, note: "Waiting for a fresh camera frame.")
+            }
+        }
+    }
+
+    @objc private func pauseOrResume() {
+        if mode == .paused {
+            timer?.invalidate()
+            requestCamera()
+        } else if mode == .live {
+            generation += 1
+            camera.stop()
+            endActivity()
+            engine.interrupt()
+            mode = .paused
+            present(.paused)
+            resumeAt = Date().addingTimeInterval(300)
+            schedule(every: 1) { [weak self] in
+                guard let self, Date() >= self.resumeAt else { return }
+                self.pauseOrResume()
+            }
+        }
+    }
+
+    @objc private func recalibrate() {
+        guard mode == .live else { return }
+        engine.calibrate()
+        present(.calibrating)
+    }
+
+    @objc private func demo() {
+        guard mode == .idle else { return }
+        engine.reset()
+        mode = .demo
+        demoStart = now
+        present(.calibrating)
+        schedule(every: 0.125) { [weak self] in
+            guard let self else { return }
+            let time = self.now
+            self.update(self.engine.demo(elapsed: time - self.demoStart, time: time, sensitivity: self.sensitivity, delay: self.delay))
+        }
+    }
+
+    private func update(_ value: String) {
+        guard let next = Indicator(rawValue: value), next != .error else {
+            finish(error: "Couldn’t evaluate posture. Try starting again.")
+            return
+        }
+        if next != status || !detail.isHidden { present(next) }
+    }
+
+    @objc func stop() { finish(error: nil) }
+
+    private func endActivity() {
+        if let activity { ProcessInfo.processInfo.endActivity(activity) }
+        activity = nil
+    }
+
+    private func finish(error: String?) {
+        generation += 1
+        timer?.invalidate()
+        timer = nil
+        camera.stop()
+        endActivity()
+        mode = .idle
+        present(error == nil ? .idle : .error, note: error)
+    }
+
+    @objc private func quit() {
+        stop()
+        NSApp.terminate(nil)
+    }
+}

@@ -1,6 +1,6 @@
 # Posture Bot
 
-A quiet webcam companion for your desk. Sit comfortably for three seconds to set your baseline. The indicator stays green while you’re close to that position, turns amber as you move, and gently pulses red after a sustained change. If you step away, it waits for you.
+A quiet webcam companion for your desk. Sit comfortably for three seconds to set your baseline. The indicator stays green while you’re close to that position, turns amber as you move, and turns red after a sustained change. If you step away, it waits for you.
 
 ![The desktop app showing a green posture indicator during a camera-free demo](docs/demo.png)
 
@@ -8,12 +8,21 @@ A quiet webcam companion for your desk. Sit comfortably for three seconds to set
 
 | Edition | Install |
 | --- | --- |
+| [macOS menu bar app](https://github.com/BDesBrisay/posture-bot/releases/latest/download/posture-bot-macos.zip) | For macOS 13 or later on Apple silicon or Intel. Unzip, move **Posture Bot.app** to Applications, and open it. Click the stacked icon beside the clock to start monitoring or try the demo. |
 | [Local app](https://github.com/BDesBrisay/posture-bot/releases/latest/download/posture-bot-local.zip) | Unzip the download and open `PostureBot.html` in desktop Chrome or Edge. The single file includes the app and its tracking model. You can move it or send it to someone else. |
 | [Chrome extension](https://github.com/BDesBrisay/posture-bot/releases/latest/download/posture-bot-chrome.zip) | Extract the ZIP into a folder you’ll keep. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder containing `manifest.json`. Open **Posture Bot** from Chrome’s Extensions menu. |
 
-Both editions run offline after download. The extension opens its own window so you can switch tabs while it runs. The GitHub release provides the unpacked extension. Chrome Web Store installation would require a separate store listing.
+All three editions run offline after download. The extension opens its own window so you can switch tabs while it runs. The GitHub release provides the unpacked extension. Chrome Web Store installation would require a separate store listing.
 
-## At your desk
+### In the Mac menu bar
+
+<img src="docs/macos-menu.png" width="205" alt="Posture Bot’s menu bar icon with a green check during the camera-free demo">
+
+The Mac edition opens directly into its menu. Green with a check means you’re near your calibrated position. Amber with a chevron means the app is calibrating or checking a change. Red with an exclamation mark asks you to adjust. Gray means tracking is inactive or the camera needs attention. Hover or click for the status in words. The menu offers calibration, sensitivity, alert delay, a five-minute pause, and a camera-free demo. Pause and stop release the camera. Putting the Mac to sleep ends the session.
+
+The v2.2.0 Mac download is ad hoc signed and unnotarized. Gatekeeper may block its first launch. Apple explains how to review the warning and decide whether to open an app you trust. [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445)
+
+## In the browser editions
 
 1. Select **Try demo** for a camera-free walkthrough, or **Start monitoring** to use your webcam.
 2. Keep your head and both shoulders visible while calibration runs. Green means your position is close to the one you chose. A red nudge appears after four seconds by default.
@@ -24,7 +33,7 @@ The tracker estimates visible movement relative to your starting position. Light
 
 ## Privacy
 
-The camera starts only after you select **Start monitoring** and grant browser permission. Frames and landmarks are processed in memory. The app has no backend, accounts, analytics, or video recording. Session statistics reset on the next session. Only sensitivity, alert delay and pulse preference are saved in local browser storage. The extension requests no website access.
+The camera starts only after you select **Start monitoring** and grant camera permission. Frames and landmarks are processed in memory. The app has no backend, accounts, analytics, or video recording. Session statistics reset on the next session. The browser editions save sensitivity, alert delay and pulse preference in local browser storage. The Mac edition saves sensitivity and alert delay in app preferences. Apple Vision runs locally and the Mac app’s sandbox requests camera access only. The extension requests no website access.
 
 ## Build from source
 
@@ -42,11 +51,23 @@ The first build fetches the versioned Google model and verifies its SHA-256 dige
 
 | Folder | Responsibility |
 | --- | --- |
+| `apps/macos/` | Native AppKit menu, camera capture and Apple Vision landmarks. JavaScriptCore runs the shared posture engine. |
 | `apps/local/` | Adapts embedded model and WebAssembly assets to a standalone HTML file. |
 | `apps/chrome-extension/` | Owns the Manifest V3 manifest, toolbar launcher, icons and packaged asset paths. |
-| `packages/shared/` | Owns landmark measurements, calibration, reminder timing, camera lifecycle, session UI, settings and demo. Both apps use this code directly. |
+| `packages/shared/` | Owns landmark measurements, calibration, reminder timing, camera lifecycle, session UI, settings and demo. All three editions use the posture engine and demo samples. The two browser editions also share the camera UI. |
 
-The build writes `dist/local/PostureBot.html`, the loadable `dist/chrome-extension/` directory, and a distributable ZIP for each edition. To make a release, match the version in `package.json` and the extension manifest, refresh the lockfile, build and test, then attach the two ZIPs to a GitHub release for the tested commit. To submit to the Chrome Web Store, use `dist/posture-bot-chrome.zip`, whose root contains the manifest.
+The build writes `dist/local/PostureBot.html`, the loadable `dist/chrome-extension/` directory, and a distributable ZIP for each browser edition. To make a release, match the version in `package.json` and the extension manifest, refresh the lockfile, build and test, then attach all three ZIPs to a GitHub release for the tested commit. To submit to the Chrome Web Store, use `dist/posture-bot-chrome.zip`, whose root contains the manifest.
+
+### Build the Mac app
+
+On a Mac with the Xcode command line tools and the macOS SDK, run `npm ci`, `npm run build:macos`, and `npm run test:macos`. The build compiles both CPU architectures, embeds the shared engine, signs the app, and produces `dist/macos/Posture Bot.app` and `dist/posture-bot-macos.zip`. The default is an ad hoc development signature. For a notarized release, supply a Developer ID Application identity and a configured notarytool Keychain profile.
+
+```sh
+MACOS_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
+MACOS_NOTARY_PROFILE="your-keychain-profile" npm run build:macos
+```
+
+The native checks exercise the menu bar, camera lifecycle and shared engine using an isolated camera fixture. To also check Apple Vision inference, set `POSTURE_BOT_TEST_PHOTO` to a JPEG of one person with clearly visible shoulders and head.
 
 ## Verification
 

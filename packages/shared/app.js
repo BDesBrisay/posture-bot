@@ -1,3 +1,4 @@
+import { demoSample } from './demo.js';
 import { PostureMonitor } from './monitor.js';
 import { createTracker } from './tracker.js';
 import { createView } from './view.js';
@@ -143,12 +144,9 @@ export function mount(getAssets) {
     enter('demo', 'Simulated');
     view.notice('Demo uses simulated movement. Your camera is off.');
     const started = performance.now();
-    const neutral = [0.52, 0.48, 0.30, 0, -1.1, 0.02];
-    const slouch = [0.30, 0.55, 0.45, 0, -1.02, 0.04];
     function tick() {
       const now = performance.now();
-      const seconds = ((now - started) / 1000) % 30;
-      const sample = seconds >= 25 && seconds < 28 ? null : seconds >= 7 && seconds < 20 ? slouch : neutral;
+      const sample = demoSample(now - started);
       view.render(monitor.update(sample, now, ...view.settings()), monitor);
     }
     tick();

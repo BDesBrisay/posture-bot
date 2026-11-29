@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.bdesbrisay.posturebot</string>
+  <key>CFBundleName</key><string>Posture Bot</string>
+  <key>CFBundleDisplayName</key><string>Posture Bot</string>
+  <key>CFBundleExecutable</key><string>PostureBot</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>PostureBot.icns</string>
+  <key>CFBundleShortVersionString</key><string>0.0.0</string>
+  <key>CFBundleVersion</key><string>0.0.0</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSCameraUsageDescription</key><string>Posture Bot uses your camera to compare your sitting position to your calibration. Frames stay on your Mac.</string>
+</dict></plist>

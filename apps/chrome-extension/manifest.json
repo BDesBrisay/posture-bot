@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Posture Bot",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "minimum_chrome_version": "116",
   "description": "A private desk companion that uses your camera to gently flag changes from your comfortable sitting position.",
   "action": { "default_title": "Open Posture Bot" },
