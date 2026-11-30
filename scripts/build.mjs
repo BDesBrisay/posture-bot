@@ -14,6 +14,7 @@ const loaderName = 'vision_wasm_internal.js';
 const wasmName = 'vision_wasm_internal.wasm';
 const local = 'dist/local';
 const extension = 'dist/chrome-extension';
+const web = 'dist/web';
 
 async function modelBytes() {
   const cached = path.join('.cache', modelName);
@@ -51,16 +52,28 @@ async function archive(directory, filename) {
   await writeFile('dist/' + filename, packed);
 }
 
-const [model, loader, wasm, shell, css, localJs, extJs, pkg, manifest] = await Promise.all([
+const [model, loader, wasm, shell, css, localJs, extJs, webJs, webFooter, pkg, manifest] = await Promise.all([
   modelBytes(), readFile(wasmRoot + loaderName), readFile(wasmRoot + wasmName),
   readFile('packages/shared/shell.html', 'utf8'), readFile('packages/shared/style.css', 'utf8'),
-  bundle('local'), bundle('chrome-extension'), readFile('package.json', 'utf8').then(JSON.parse),
+  bundle('local'), bundle('chrome-extension'), bundle('web'), readFile('apps/web/footer.html', 'utf8'), readFile('package.json', 'utf8').then(JSON.parse),
   readFile('apps/chrome-extension/manifest.json', 'utf8').then(JSON.parse),
 ]);
 if (pkg.version !== manifest.version) throw Error('Extension and package versions must match.');
-function page(style, scripts) {
-  return shell.replace('<!-- styles -->', () => style).replace('<!-- scripts -->', () => scripts);
+function page(style, scripts, { metadata = '', footer = 'Camera frames stay on this device. Nothing is recorded.' } = {}) {
+  return shell.replace('<!-- styles -->', () => style).replace('<!-- scripts -->', () => scripts)
+    .replace('<!-- metadata -->', () => metadata).replace('<!-- footer -->', () => footer);
 }
+function supportLink(value) {
+  if (!value) return '';
+  const match = /^https:\/\/(?:www\.)?buymeacoffee\.com\/([a-z\d_-]+)\/?$/i.exec(value.trim());
+  if (!match) throw Error('BUY_ME_A_COFFEE_URL must be a Buy Me a Coffee profile URL.');
+  return '<a class="support" href="https://buymeacoffee.com/' + match[1] + '">Buy me a coffee</a>';
+}
+const webPage = page('<link rel="stylesheet" href="style.css">', '<script defer src="app.js"></script>', {
+  metadata: '<meta name="description" content="A quiet posture reminder for your desk. Calibrate in three seconds and get a nudge when your position changes. Camera frames stay on your device.">\n  <link rel="icon" href="icon.png">',
+  footer: webFooter.replace('<!-- support -->', () => supportLink(process.env.BUY_ME_A_COFFEE_URL)),
+});
+
 const embedded = (id, bytes) => '<script type="application/octet-stream" id="' + id + '">' + bytes.toString('base64') + '</script>';
 const thirdParty = await readFile('third-party/NOTICE.txt', 'utf8') + '\n' + await readFile('third-party/Apache-2.0.txt', 'utf8');
 const singleFile = page('<style>' + css + '</style>', [
@@ -69,7 +82,7 @@ const singleFile = page('<style>' + css + '</style>', [
   '<script>' + localJs.replace(/<\/script/gi, '<\\/script') + '</script>',
 ].join('\n'));
 
-await Promise.all([local, extension].map(dir => rm(dir, { recursive: true, force: true })));
+await Promise.all([local, extension, web].map(dir => rm(dir, { recursive: true, force: true })));
 await mkdir(local, { recursive: true });
 await mkdir(extension + '/assets', { recursive: true });
 await Promise.all([
@@ -81,6 +94,15 @@ await Promise.all([
   ...['manifest.json', 'background.js', 'icons'].map(name => cp('apps/chrome-extension/' + name, extension + '/' + name, { recursive: true })),
   cp('third-party', extension + '/third-party', { recursive: true }),
 ]);
+await mkdir(web, { recursive: true });
+await Promise.all([
+  writeFile(web + '/index.html', webPage),
+  writeFile(web + '/app.js', webJs),
+  cp(extension + '/assets', web + '/assets', { recursive: true }),
+  cp('third-party', web + '/third-party', { recursive: true }),
+  cp('apps/chrome-extension/icons/128.png', web + '/icon.png'),
+  readFile('apps/web/style.css', 'utf8').then(extra => writeFile(web + '/style.css', css + '\n' + extra)),
+]);
 await archive(local, 'posture-bot-local.zip');
 await archive(extension, 'posture-bot-chrome.zip');
-console.log('Built dist/local/PostureBot.html, dist/chrome-extension/ and both distribution ZIPs.');
+console.log('Built dist/web/, dist/local/PostureBot.html, dist/chrome-extension/ and both distribution ZIPs.');

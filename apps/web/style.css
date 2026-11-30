@@ -1,0 +1,4 @@
+.web-links { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 10px; }
+.web-links a { color: #254737; font-size: 14px; text-underline-offset: 3px; padding-block: 8px; }
+.web-links .support { background: #ffe7a6; border: 1px solid #dec180; border-radius: 9px; color: #3b2f13; font-weight: 650; padding: 9px 12px; text-decoration: none; }
+.web-links .support:hover { background: #ffde8a; }

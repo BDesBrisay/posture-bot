@@ -6,6 +6,8 @@ A quiet webcam companion for your desk. Sit comfortably for three seconds to set
 
 ## Get the app
 
+[Open the browser app](https://bdesbrisay.github.io/posture-bot/) to start monitoring or try the camera-free demo. The hosted app uses the same tracker as the downloadable browser editions.
+
 | Edition | Install |
 | --- | --- |
 | [macOS menu bar app](https://github.com/BDesBrisay/posture-bot/releases/latest/download/posture-bot-macos.zip) | For macOS 13 or later on Apple silicon or Intel. Unzip, move **Posture Bot.app** to Applications, and open it. Click the stacked icon beside the clock to start monitoring or try the demo. |
@@ -52,11 +54,16 @@ The first build fetches the versioned Google model and verifies its SHA-256 dige
 | Folder | Responsibility |
 | --- | --- |
 | `apps/macos/` | Native AppKit menu, camera capture and Apple Vision landmarks. JavaScriptCore runs the shared posture engine. |
+| `apps/web/` | Hosts the shared browser app with local model assets, download links and an optional support link. |
 | `apps/local/` | Adapts embedded model and WebAssembly assets to a standalone HTML file. |
 | `apps/chrome-extension/` | Owns the Manifest V3 manifest, toolbar launcher, icons and packaged asset paths. |
 | `packages/shared/` | Owns landmark measurements, calibration, reminder timing, camera lifecycle, session UI, settings and demo. All three editions use the posture engine and demo samples. The two browser editions also share the camera UI. |
 
 The build writes `dist/local/PostureBot.html`, the loadable `dist/chrome-extension/` directory, and a distributable ZIP for each browser edition. To make a release, match the version in `package.json` and the extension manifest, refresh the lockfile, build and test, then attach all three ZIPs to a GitHub release for the tested commit. To submit to the Chrome Web Store, use `dist/posture-bot-chrome.zip`, whose root contains the manifest.
+
+### Publish the browser app
+
+The **Publish Posture Bot** workflow builds and tests the app before deploying `dist/web/` to GitHub Pages. To show the support button, set the repository Actions variable `BUY_ME_A_COFFEE_URL` to the owner’s public profile URL and run the workflow. For a local preview, build with `npm run build` and serve `dist/web/` over localhost.
 
 ### Build the Mac app
 

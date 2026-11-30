@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -140,5 +142,50 @@ test('offline release archives work as a local file and an installed extension',
       } finally { await page.close(); }
     });
   }
+  assert.deepEqual(external, []);
+});
+
+test('the web build runs the demo and camera at the GitHub Pages project subpath', { timeout: 60_000 }, async t => {
+  const files = new URL('../dist/web/', import.meta.url);
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm' };
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    const basename = req.url.match(/^\/posture-bot\/((?:assets\/)?[a-z\d_.-]+)?$/)?.[1];
+    try {
+      if (!req.url.startsWith('/posture-bot/') || (basename === undefined && req.url !== '/posture-bot/'))
+        throw Error('Unexpected path');
+      const name = basename || 'index.html';
+      const bytes = await readFile(new URL(name, files));
+      requests.push(name);
+      res.writeHead(200, { 'Content-Type': types[path.extname(name)] ?? 'application/octet-stream' }).end(bytes);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  await once(server, 'listening');
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 375, height: 740 } });
+  const external = [];
+  page.on('request', req => { if (/^https?:/.test(req.url()) && new URL(req.url()).origin !== origin) external.push(req.url()); });
+  await page.clock.install();
+  await page.goto(origin + '/posture-bot/');
+  assert.equal(await page.getByRole('link', { name: 'Download for Mac' }).isVisible(), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await page.clock.runFor(4200);
+  await state(page, 'good');
+  assert.equal(await page.locator('video').evaluate(v => v.srcObject), null);
+  assert.equal(requests.some(name => name.startsWith('assets/')), false);
+  await page.getByRole('button', { name: 'End demo' }).click();
+  await page.getByRole('button', { name: 'Start monitoring' }).click();
+  await state(page, 'waiting', 35000);
+  for (const file of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm', 'pose_landmarker_lite.task'])
+    assert.ok(requests.includes('assets/' + file), file);
+  await page.getByRole('button', { name: 'Stop camera' }).click();
+  await state(page, 'stopped');
   assert.deepEqual(external, []);
 });
