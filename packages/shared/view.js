@@ -25,6 +25,7 @@ export function createView(actions) {
     const [tag, title, description] = copy[state];
     const tile = doc.getElementById('tile');
     tile.dataset.state = state;
+    tile.style.setProperty('--pose-progress', progress);
     tile.classList.toggle('still', !byId('pulse').checked);
     setText(doc.getElementById('tag'), (mode === 'demo' ? 'Demo · ' : '') + tag);
     setText(doc.getElementById('title'), title);

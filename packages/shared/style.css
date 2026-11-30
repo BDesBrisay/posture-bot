@@ -42,22 +42,43 @@ h1 { margin: 20px 0 10px; font-size: clamp(32px, 6vw, 49px); line-height: 1.02; 
 .tile p { margin: 0; color: var(--ink); line-height: 1.5; font-size: 15px; max-width: 29ch; }
 .diagram { flex: 0 0 47%; min-width: 0; margin-left: 18px; }
 .diagram svg { display: block; width: 100%; }
-.pose-torso { transform-origin: 121px 150px; }
+.pose-torso, .pose-sleeve { transform-origin: 121px 150px; }
+.pose-head { transform-origin: 116px 84px; }
 .pose-icon-calm { opacity: 0; }
+[data-state=idle] .pose-icon-idle, [data-state=stopped] .pose-icon-idle,
+[data-state=loading] .pose-icon-idle, [data-state=model] .pose-icon-idle { opacity: .85; }
 [data-state=good] .pose-icon-calm { opacity: 1; }
 [data-state=calibrating] .pose-frame, [data-state=pending] .pose-frame,
 [data-state=bad] .pose-frame { stroke: var(--accent); stroke-opacity: .72; }
-[data-state=pending] .pose-torso { transform: rotate(8deg); }
-[data-state=bad] .pose-torso { transform: rotate(17deg); }
+[data-state=pending] :is(.pose-torso, .pose-sleeve) { transform: rotate(8deg); }
+[data-state=pending] .pose-head { transform: rotate(-2deg); }
+[data-state=pending] .pose-arm {
+  d: path("M129 111 C132 110 135 112 138 115 L146 124 C157 126 171 126 186 126 C190 125 194 126 197 129 L196 132 L186 132 C169 133 153 133 143 132 C139 132 136 129 133 126 L124 118 C122 115 124 112 129 111 Z");
+}
+[data-state=bad] :is(.pose-torso, .pose-sleeve) { transform: rotate(17deg); }
+[data-state=bad] .pose-head { transform: rotate(-6deg); }
+[data-state=bad] .pose-arm {
+  d: path("M135 113 C138 112 141 113 144 116 L151 125 C162 127 174 127 186 126 C190 125 194 126 197 129 L196 132 L186 132 C173 133 158 134 147 133 C143 133 140 131 137 128 L130 120 C128 116 131 114 135 113 Z");
+}
 [data-state=pending] .pose-landmarks, [data-state=bad] .pose-landmarks {
   fill: var(--accent); stroke: #704232;
+}
+[data-state=pending] .pose-reference { opacity: .26; }
+[data-state=bad] .pose-reference { opacity: .58; }
+[data-state=calibrating] .pose-scan { opacity: .7; }
+[data-state=calibrating] .pose-timer, [data-state=pending] .pose-timer {
+  stroke: var(--accent); stroke-dasharray: var(--pose-progress, 0) 1; opacity: .9;
 }
 [data-state=pending] .pose-icon-nudge, [data-state=bad] .pose-icon-nudge { opacity: 1; }
 [data-state=bad] .pose-icon-nudge { stroke: var(--accent); }
 [data-state=paused] .pose-icon-pause, [data-state=waiting] .pose-icon-pause { opacity: 1; }
 [data-state=paused] .diagram, [data-state=waiting] .diagram { opacity: .66; }
 @media (prefers-reduced-motion: no-preference) {
-  .tile:not(.still) .pose-torso { transition: transform .42s cubic-bezier(.22, .72, .22, 1); }
+  .tile:not(.still) :is(.pose-torso, .pose-head, .pose-sleeve, .pose-arm) {
+    transition: transform .55s cubic-bezier(.22, .72, .22, 1), d .55s cubic-bezier(.22, .72, .22, 1);
+  }
+  .tile:not(.still) .pose-reference { transition: opacity .25s ease-out; }
+  .tile:not(.still) .pose-scan { transform: translateY(calc(var(--pose-progress, 0) * 91px)); }
 }
 .progress { position: absolute; inset: auto auto 0 0; height: 4px; background: var(--accent); width: 0; }
 .actions { gap: 8px; margin-top: 14px; flex-wrap: wrap; }

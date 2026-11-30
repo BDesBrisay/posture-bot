@@ -176,17 +176,29 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   assert.equal(await page.getByRole('link', { name: 'Download for Mac' }).isVisible(), true);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.getByRole('button', { name: 'Try demo' }).click();
-  await page.clock.runFor(4200);
+  await page.clock.runFor(1700);
+  await state(page, 'calibrating');
+  assert.ok(await page.locator('#tile').evaluate(node =>
+    Number(node.style.getPropertyValue('--pose-progress'))) > 0.4);
+  assert.equal(await page.locator('.pose-timer').evaluate(node => getComputedStyle(node).opacity), '0.9');
+  await page.clock.runFor(2500);
   await state(page, 'good');
   assert.equal(await page.locator('video').evaluate(v => v.srcObject), null);
   assert.equal(requests.some(name => name.startsWith('assets/')), false);
   const torso = page.locator('.pose-torso');
+  const arm = page.locator('.pose-arm');
+  const uprightArm = await arm.evaluate(node => getComputedStyle(node).d);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await torso.evaluate(node => getComputedStyle(node).transform), 'none');
   await page.clock.runFor(8500);
   await state(page, 'bad');
   assert.match(await torso.evaluate(node => getComputedStyle(node).transform),
     /^matrix\(0\.956/);
+  const shiftedArm = await arm.evaluate(node => getComputedStyle(node).d);
+  assert.notEqual(shiftedArm, uprightArm);
+  assert.match(shiftedArm, /197 129 L 196 132/);
+  assert.match(uprightArm, /197 129 L 196 132/);
+  assert.equal(await page.locator('.pose-reference').evaluate(node => getComputedStyle(node).opacity), '0.58');
   assert.equal(await torso.evaluate(node => getComputedStyle(node).transitionDuration), '0s');
   assert.equal(await page.locator('.pose-icon-nudge').evaluate(node => getComputedStyle(node).opacity), '1');
   await page.clock.runFor(10_000);

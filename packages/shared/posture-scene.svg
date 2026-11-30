@@ -16,8 +16,20 @@
       <stop stop-color="#659e87"/>
       <stop offset="1" stop-color="#345e50"/>
     </linearGradient>
+    <linearGradient id="scene-skin" x1=".2" y1="0" x2=".9" y2="1">
+      <stop stop-color="#f5d2ae"/>
+      <stop offset="1" stop-color="#ce926e"/>
+    </linearGradient>
+    <linearGradient id="scene-chair" x1="0" y1=".1" x2="1" y2="1">
+      <stop stop-color="#78a995"/>
+      <stop offset="1" stop-color="#35594e"/>
+    </linearGradient>
+    <linearGradient id="scene-desk" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#b0bca1"/>
+      <stop offset="1" stop-color="#698978"/>
+    </linearGradient>
     <pattern id="scene-dots" width="13" height="13" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r=".8" fill="#cdf5c8" fill-opacity=".19"/>
+      <circle cx="2" cy="2" r=".8" fill="#cdf5c8" fill-opacity=".16"/>
     </pattern>
   </defs>
   <rect x="5" y="6" width="270" height="223" rx="22" fill="#142f29" fill-opacity=".54"/>
@@ -26,44 +38,77 @@
   <rect x="17" y="18" width="246" height="199" rx="17" fill="url(#scene-dots)"/>
   <path d="M56 49V38h11m78 0h11v11M56 150v11h11m78 0h11v-11"
         class="pose-frame" stroke="#b7deb2" stroke-opacity=".4" stroke-width="1.5"/>
-  <path d="M110 43v110M62 94h87" stroke="#b7deb2" stroke-opacity=".20" stroke-dasharray="3 5"/>
+  <path d="M110 43v110M62 94h87" stroke="#b7deb2" stroke-opacity=".16" stroke-dasharray="2 5"/>
+  <g class="pose-reference" opacity="0" stroke="#c9ebbf">
+    <path d="M110 75Q100 98 97 140" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle cx="109" cy="76" r="4"/><circle cx="102" cy="97" r="4"/>
+  </g>
+  <g class="pose-scan" opacity="0" stroke="#ceefad" stroke-width="1.2">
+    <path d="M58 49h96"/>
+    <path d="M56 49h5m90 0h5" stroke-width="3" stroke-linecap="round"/>
+  </g>
   <path d="M24 208h232" stroke="#b7deb2" stroke-opacity=".20"/>
   <ellipse cx="142" cy="209" rx="113" ry="10" fill="#122821" fill-opacity=".54"/>
   <!-- Chair and desk -->
   <path d="m62 109 10 43q2 10 13 10h37" stroke="#41685a" stroke-width="10" stroke-linecap="round"/>
-  <path d="M70 105q-9-2-12 6l10 39q2 8 8 10l6-3-10-45z" fill="#49796a"/>
+  <path d="M69 102q-8-3-12 5-1 4 1 10l10 33q2 11 12 12h40v-8H83l-11-45q-1-6-3-7z" fill="url(#scene-chair)"/>
+  <path d="m64 108 9 33m5 5 1 6q1 5 7 5" stroke="#c4d7b5" stroke-opacity=".34" stroke-width="1.2" stroke-linecap="round"/>
   <path d="m66 111 9 33m9 19h41m-24 1v31m-15 6 15-6 16 6" stroke="#81ad99" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M84 204h4m27 0h4" stroke="#bacdb0" stroke-width="3" stroke-linecap="round"/>
   <path d="m188 138-6 69m59-69 6 69" stroke="#5d8a78" stroke-width="5" stroke-linecap="round"/>
-  <path d="M166 136h90" stroke="#a2c2a7" stroke-width="5" stroke-linecap="round"/>
+  <path d="m191 145-4 57m52-57 5 56" stroke="#1a392e" stroke-opacity=".56" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="166" y="133" width="94" height="6.5" rx="2.1" fill="url(#scene-desk)"/>
+  <path d="M169 135h87" stroke="#e2e3bb" stroke-opacity=".41" stroke-width=".9" stroke-linecap="round"/>
   <path d="M199 130h33l9-29h-33z" fill="url(#scene-screen)" stroke="#a7cbb0" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M192 131h42m-19-18h14m-16 5h10" stroke="#bce2b5" stroke-opacity=".74" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="m211 104 26-1m-38 27h32" stroke="#c3ebc7" stroke-opacity=".38" stroke-width="1" stroke-linecap="round"/>
+  <path d="M191 132h43" stroke="#bce2b5" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M213 115h4l2-3 3 7 3-4h7" stroke="#c0edb7" stroke-opacity=".85" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M246 118h9l-2 12h-6z" fill="#d0b379"/>
+  <ellipse cx="250.5" cy="118" rx="4.5" ry="1.05" fill="#edc998"/>
+  <path d="M249 114q-2-2 .2-4t.2-4m3.3 8q-1.8-2 .5-4" stroke="#d7d5a6" stroke-opacity=".42" stroke-width=".8" stroke-linecap="round"/>
   <path d="M254 120h2.5q4 0 2 4l-4 1" stroke="#dcc291" stroke-width="1.3"/>
-  <!-- Seated figure -->
+  <!-- Seated figure. The torso and head move above a fixed seat and planted feet. -->
+  <path d="M119 153q20-4 31 5l8 7 1 28-10 2-4-19-25-8z" fill="#355d51"/>
+  <path d="m149 192 10-1 9 6 2 4h-23z" fill="#8aa491"/>
   <path d="M96 148q15-10 31-2l25 9q11 3 12 15l5 29-12 3-9-24-39-8q-16-2-13-22z"
         fill="url(#scene-trousers)" stroke="#a4bdb0" stroke-opacity=".54" stroke-width="1.3"/>
-  <path d="m157 199 12-2 10 5q4 2 2 6h-26z" fill="#cfdeb7"/>
-  <path d="m158 207 22-1" stroke="#729682" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="m157 196 11-2 2 6-12 1z" fill="#92ae9b"/>
+  <path d="m157 200 12-3 10 5q4 2 2 6h-26z" fill="#cfdeb7"/>
+  <path d="M155 206q9 1 26-1v3h-26z" fill="#798877"/>
+  <path d="m170 200-2 2m5-1-2 2" stroke="#718977" stroke-width=".9" stroke-linecap="round"/>
   <path d="M97 151q10 10 35 10l17 5q7 2 9 11" stroke="#a6d4bb" stroke-opacity=".43" stroke-width="1.4" stroke-linecap="round"/>
   <g class="pose-torso">
-    <path d="m111 81-3 15 12 7 6-19z" fill="#dfae86"/>
+    <path d="m111 81-4 16 13 6 6-20z" fill="url(#scene-skin)"/>
+    <path d="m112 85 12 1-2 8q-6 2-12-2z" fill="#946049" fill-opacity=".23"/>
     <path d="M104 93q18-7 25 5 7 18 3 49l-6 6q-17 4-34-6l3-36q1-12 9-18z"
           fill="url(#scene-shirt)" stroke="#f0ffda" stroke-opacity=".6" stroke-width="1.2"/>
-    <path d="M109 99q10 6 16 3m-23 20-3 23q12 6 28 3" stroke="#446c50" stroke-opacity=".42" stroke-width="1.3" stroke-linecap="round"/>
-    <path d="M122 110q5-3 8 3l10 13 47 2 6 3-4 3-53-1q-5 0-8-5l-9-10q-3-5 3-8z" fill="#ebbb96"/>
-    <path d="M121 108q7-3 12 7l-9 7-7-7q-2-5 4-7z" fill="#9aca91"/>
-    <path d="M102 63q6-13 24-8 10 4 9 17l4 7q1 2-4 3-1 11-11 10-13-1-18-11-7-5-4-18z" fill="#edc39d"/>
+    <path d="M98 112q-1 17-3 34 12 9 32 5l5-5q-17 1-28-3z" fill="#3f7a61" fill-opacity=".23"/>
+    <path d="M107 94q7 9 17 6m-23 22-3 22q12 7 28 4" stroke="#426853" stroke-opacity=".46" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M106 103q1 5 5 7l-3 7" stroke="#e7f6c5" stroke-opacity=".55" stroke-width="1.1" stroke-linecap="round"/>
+    <g class="pose-head">
+    <path d="M102 63q6-13 24-8 10 4 9 17l4 7q1 2-4 3-1 11-11 10-13-1-18-11-7-5-4-18z" fill="url(#scene-skin)"/>
+    <path d="M114 82q5 7 15 6-3 4-9 2-8-2-13-9z" fill="#a16b50" fill-opacity=".32"/>
     <path d="M101 75q-5-9-1-16 4-10 16-10 14-1 19 9l2 6q-9 0-15-5-6 7-12 10l-1 10q-4-1-8-4z"
           fill="#244a40" stroke="#91bd9e" stroke-opacity=".55" stroke-width="1.1"/>
-    <path d="M111 75q-3-3-4 1-1 3 3 5m20-11h3m-1 15-4-1" stroke="#815a43" stroke-width="1.15" stroke-linecap="round"/>
+    <path d="M102 63q5-12 17-11 9 1 14 7" stroke="#a2c7a6" stroke-opacity=".37" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M111 75q-3-3-4 1-1 3 3 5m18-11q2-2 5-1m-1 16-4-1" stroke="#805640" stroke-width="1.1" stroke-linecap="round"/>
+    <circle cx="131.5" cy="73.7" r=".85" fill="#3f4a3b"/>
+    </g>
     <path d="M109 76c-9 17-11 38-12 64" class="pose-spine" stroke="#284e3d" stroke-width="1.6" stroke-dasharray="3 3" stroke-linecap="round"/>
     <g class="pose-landmarks" fill="#f2ffd4" stroke="#385e46" stroke-width="1.4">
       <circle cx="109" cy="76" r="3.3"/><circle cx="102" cy="97" r="3.5"/><circle cx="97" cy="140" r="3.8"/>
     </g>
   </g>
+  <!-- The elbow follows the torso. The hand rests at the laptop through the change. -->
+  <path class="pose-arm" d="M123 110 C126 109 129 111 132 114 L142 124 C154 126 171 126 186 126 C190 125 194 126 197 129 L196 132 L186 132 C168 133 150 133 138 132 C134 132 131 129 128 126 L119 117 C117 114 119 111 123 110 Z" fill="url(#scene-skin)"/>
+  <g class="pose-sleeve">
+    <path d="M121 106q7-3 13 7l-10 9-7-8q-2-5 4-8z" fill="#a3d29a"/>
+    <path d="m123 120 10-8" stroke="#4f8262" stroke-opacity=".48" stroke-width="1.05"/>
+  </g>
   <g class="pose-indicator">
     <circle cx="242" cy="47" r="13" fill="#b6e4a7" fill-opacity=".14" stroke="#b6e4a7" stroke-opacity=".45"/>
+    <circle class="pose-timer" cx="242" cy="47" r="12.1" pathLength="1" stroke="#c8e6ae" stroke-width="1.6" stroke-dasharray="0 1" transform="rotate(-90 242 47)" opacity="0"/>
+    <circle class="pose-icon-idle" cx="242" cy="47" r="2.1" fill="#b7c9b7" opacity="0"/>
     <path class="pose-icon-calm" d="M238 47l3 3 5-6" stroke="#c9f3ac" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     <path class="pose-icon-nudge" d="M242 42v5.5m0 3.7v.2" stroke="#ffe8a5" stroke-width="1.8" stroke-linecap="round" opacity="0"/>
     <path class="pose-icon-pause" d="M240 43.5v7m4-7v7" stroke="#d2ddd3" stroke-width="1.5" stroke-linecap="round" opacity="0"/>
