@@ -173,37 +173,43 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   page.on('request', req => { if (/^https?:/.test(req.url()) && new URL(req.url()).origin !== origin) external.push(req.url()); });
   await page.clock.install();
   await page.goto(origin + '/posture-bot/');
-  assert.equal(await page.getByRole('heading', { name: 'A quiet nudge for your desk.' }).isVisible(), true);
+  await state(page, 'idle');
+  const choices = page.getByRole('navigation', { name: 'Ways to use Posture Bot' });
+  assert.equal(await choices.getByRole('link').count(), 3);
+  const demo = choices.getByRole('link', { name: 'Try on the web', exact: true });
+  assert.equal(await demo.getAttribute('href'), '#app');
   const release = 'https://github.com/BDesBrisay/posture-bot/releases/latest/download/';
   for (const [label, asset] of [
     ['Download for Mac', 'posture-bot-macos.zip'],
-    ['Download extension', 'posture-bot-chrome.zip'],
-    ['Download offline setup', 'posture-bot-local.zip'],
+    ['Chrome extension', 'posture-bot-chrome.zip'],
   ]) {
-    const button = page.getByRole('link', { name: label, exact: true });
+    const button = choices.getByRole('link', { name: label, exact: true });
     assert.equal(await button.isVisible(), true);
     assert.equal(await button.getAttribute('href'), release + asset);
   }
-  assert.equal(await page.getByRole('link', { name: 'Use in browser' }).getAttribute('href'), '#app');
+  const offline = page.getByRole('link', { name: 'Download the standalone offline file' });
+  assert.equal(await offline.isVisible(), false);
+  await page.getByText('Installation help', { exact: true }).click();
+  assert.equal(await offline.getAttribute('href'), release + 'posture-bot-local.zip');
+  assert.equal(await offline.isVisible(), true);
+  await page.getByText('Installation help', { exact: true }).click();
+
   const support = page.getByRole('link', { name: 'Buy me a coffee', exact: true });
   if (process.env.BUY_ME_A_COFFEE_URL) {
     assert.equal(await support.isVisible(), true);
+    assert.ok((await support.boundingBox()).y < 100);
     assert.match(await support.getAttribute('href'), /^https:\/\/buymeacoffee\.com\/[^/]+$/);
-    assert.equal(await page.getByRole('link', { name: 'Support', exact: true }).getAttribute('href'), '#support');
+    assert.equal(await support.locator('img').evaluate(image => image.complete && image.naturalWidth > 0), true);
   } else {
     assert.equal(await support.count(), 0);
-    assert.equal(await page.locator('#support').count(), 0);
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  assert.equal(await page.locator('.hero-art').evaluate(image => image.complete && image.naturalWidth > 0), true);
-  await page.getByRole('link', { name: 'Open web app' }).click();
-  assert.equal(new URL(page.url()).hash, '#app');
-  assert.equal(await page.getByRole('heading', { name: 'Web monitor' }).isVisible(), true);
   await page.getByRole('button', { name: 'Compact view' }).click();
-  assert.equal(await page.locator('.hero').isVisible(), false);
+  assert.equal(await choices.isVisible(), false);
   await page.getByRole('button', { name: 'Full view' }).click();
-  assert.equal(await page.locator('.hero').isVisible(), true);
-  await page.getByRole('button', { name: 'Try demo' }).click();
+  assert.equal(await choices.isVisible(), true);
+  await demo.click();
+  assert.equal(new URL(page.url()).hash, '#app');
   await page.clock.runFor(1700);
   await state(page, 'calibrating');
   assert.ok(await page.locator('#tile').evaluate(node =>
@@ -213,6 +219,8 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   await state(page, 'good');
   assert.equal(await page.locator('video').evaluate(v => v.srcObject), null);
   assert.equal(requests.some(name => name.startsWith('assets/')), false);
+  await demo.click();
+  assert.equal(await page.locator('#tile').getAttribute('data-state'), 'good');
   const torso = page.locator('.pose-torso');
   const arm = page.locator('.pose-arm');
   const uprightArm = await arm.evaluate(node => getComputedStyle(node).d);

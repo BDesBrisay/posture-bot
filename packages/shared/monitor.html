@@ -1,7 +1,4 @@
-    <header class="monitor-header">
-      <!-- monitor heading -->
-      <button id="compact" class="quiet" aria-pressed="false">Compact view</button>
-    </header>
+    <!-- app header -->
     <section class="tile" id="tile" data-state="idle" aria-labelledby="title">
       <div class="tile-content" role="status" aria-live="polite" aria-atomic="true">
         <span id="tag" class="tag">Camera off</span>
@@ -15,10 +12,11 @@
     </section>
     <div class="actions">
       <button id="start" class="primary">Start monitoring</button>
-      <button id="demo">Try demo</button>
+      <!-- app demo -->
       <button id="float" class="primary" hidden>Float on top ↗</button>
       <button id="pause" hidden>Pause 5 min</button>
       <button id="stop" hidden>Stop camera</button>
+      <!-- compact action -->
     </div>
     <p id="notice" role="status"></p>
     <section class="session" aria-label="Session statistics">

@@ -139,6 +139,7 @@ export function mount(getAssets) {
   }
 
   function demo() {
+    if (mode !== 'idle') return;
     release();
     monitor = new PostureMonitor();
     enter('demo', 'Simulated');

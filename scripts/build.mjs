@@ -64,11 +64,12 @@ const [model, loader, wasm, shell, monitor, scene, css, localJs, extJs, webJs, l
 ]);
 if (pkg.version !== manifest.version) throw Error('Extension and package versions must match.');
 const brand = '<div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Posture Bot</div>';
-function renderMonitor(heading = brand, statusHeading = 'h1') {
+const compact = '<button id="compact" class="quiet" aria-pressed="false">Compact view</button>';
+function renderMonitor(web = false) {
   return monitor.trim()
-    .replace('<h1 id="title"', '<' + statusHeading + ' id="title"')
-    .replace('</h1>', '</' + statusHeading + '>')
-    .replace('<!-- monitor heading -->', () => heading)
+    .replace('<!-- app header -->', () => web ? '' : '<header>' + brand + compact + '</header>')
+    .replace('<!-- app demo -->', web ? '' : '<button id="demo">Try demo</button>')
+    .replace('<!-- compact action -->', () => web ? compact : '')
     .replace('<!-- footer -->', 'Camera frames stay on this device. Nothing is recorded.')
     .replace('<!-- posture scene -->', () => scene.trim());
 }
@@ -77,17 +78,16 @@ function page(style, scripts) {
     .replace('<!-- scripts -->', () => scripts)
     .replace('<!-- monitor -->', () => renderMonitor());
 }
-function supportLink(value) {
+function supportURL(value) {
   if (!value) return '';
   const match = /^https:\/\/(?:www\.)?buymeacoffee\.com\/([a-z\d_-]+)\/?$/i.exec(value.trim());
   if (!match) throw Error('BUY_ME_A_COFFEE_URL must be a Buy Me a Coffee profile URL.');
-  return '<a class="site-button support" href="https://buymeacoffee.com/' + match[1] + '">Buy me a coffee</a>';
+  return 'https://buymeacoffee.com/' + match[1];
 }
-const coffee = supportLink(process.env.BUY_ME_A_COFFEE_URL);
+const coffee = supportURL(process.env.BUY_ME_A_COFFEE_URL);
 const webPage = landing
-  .replace('<!-- monitor -->', () => renderMonitor('<h2 id="monitor-title">Web monitor</h2>', 'h3'))
-  .replace('<!-- support nav -->', coffee ? '<a class="support-nav" href="#support">Support</a>' : '')
-  .replace('<!-- support section -->', () => coffee ? webSupport.replace('<!-- support -->', () => coffee).trim() : '');
+  .replace('<!-- monitor -->', () => renderMonitor(true))
+  .replace('<!-- support -->', () => coffee ? webSupport.replace('<!-- support url -->', () => coffee).trim() : '');
 
 const embedded = (id, bytes) => '<script type="application/octet-stream" id="' + id + '">' + bytes.toString('base64') + '</script>';
 const thirdParty = await readFile('third-party/NOTICE.txt', 'utf8') + '\n' + await readFile('third-party/Apache-2.0.txt', 'utf8');
@@ -113,7 +113,7 @@ await mkdir(web, { recursive: true });
 await Promise.all([
   writeFile(web + '/index.html', webPage),
   writeFile(web + '/app.js', webJs),
-  writeFile(web + '/posture-scene.svg', scene),
+  cp('apps/web/buy-me-a-coffee.svg', web + '/buy-me-a-coffee.svg'),
   cp(extension + '/assets', web + '/assets', { recursive: true }),
   cp('third-party', web + '/third-party', { recursive: true }),
   cp('apps/chrome-extension/icons/128.png', web + '/icon.png'),
