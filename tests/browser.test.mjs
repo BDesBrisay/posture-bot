@@ -174,18 +174,24 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   await page.clock.install();
   await page.goto(origin + '/posture-bot/');
   await state(page, 'idle');
-  const choices = page.getByRole('navigation', { name: 'Ways to use Posture Bot' });
-  assert.equal(await choices.getByRole('link').count(), 3);
-  const demo = choices.getByRole('link', { name: 'Try on the web', exact: true });
-  assert.equal(await demo.getAttribute('href'), '#app');
+  const choices = page.getByRole('group', { name: 'Ways to use Posture Bot' });
+  assert.equal(await choices.getByRole('link').count(), 2);
+  const start = choices.getByRole('button', { name: 'Try it on the web', exact: true });
+  assert.equal(await choices.getByRole('button').count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Start monitoring', exact: true }).count(), 0);
+  const tile = await page.locator('#tile').boundingBox();
+  assert.ok((await start.boundingBox()).y > tile.y + tile.height);
   const release = 'https://github.com/BDesBrisay/posture-bot/releases/latest/download/';
-  for (const [label, asset] of [
-    ['Download for Mac', 'posture-bot-macos.zip'],
-    ['Chrome extension', 'posture-bot-chrome.zip'],
+  for (const [label, asset, icon] of [
+    ['Download for Mac', 'posture-bot-macos.zip', 'apple.svg'],
+    ['Chrome extension', 'posture-bot-chrome.zip', 'chrome.svg'],
   ]) {
     const button = choices.getByRole('link', { name: label, exact: true });
     assert.equal(await button.isVisible(), true);
     assert.equal(await button.getAttribute('href'), release + asset);
+    assert.equal(await button.locator('img').getAttribute('src'), icon);
+    assert.equal(await button.locator('img').evaluate(image => image.complete && image.naturalWidth > 0), true);
+    assert.equal((await button.boundingBox()).y, (await start.boundingBox()).y);
   }
   const offline = page.getByRole('link', { name: 'Download the standalone offline file' });
   assert.equal(await offline.isVisible(), false);
@@ -205,11 +211,11 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.getByRole('button', { name: 'Compact view' }).click();
-  assert.equal(await choices.isVisible(), false);
+  assert.equal(await start.isVisible(), true);
+  assert.equal(await choices.getByRole('link', { name: 'Download for Mac' }).isVisible(), false);
   await page.getByRole('button', { name: 'Full view' }).click();
-  assert.equal(await choices.isVisible(), true);
-  await demo.click();
-  assert.equal(new URL(page.url()).hash, '#app');
+  assert.equal(await choices.getByRole('link', { name: 'Download for Mac' }).isVisible(), true);
+  await page.getByRole('button', { name: 'Camera-free demo' }).click();
   await page.clock.runFor(1700);
   await state(page, 'calibrating');
   assert.ok(await page.locator('#tile').evaluate(node =>
@@ -219,8 +225,7 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   await state(page, 'good');
   assert.equal(await page.locator('video').evaluate(v => v.srcObject), null);
   assert.equal(requests.some(name => name.startsWith('assets/')), false);
-  await demo.click();
-  assert.equal(await page.locator('#tile').getAttribute('data-state'), 'good');
+  assert.equal(await start.isVisible(), false);
   const torso = page.locator('.pose-torso');
   const arm = page.locator('.pose-arm');
   const uprightArm = await arm.evaluate(node => getComputedStyle(node).d);
@@ -241,8 +246,9 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   await state(page, 'good');
   assert.equal(await torso.evaluate(node => getComputedStyle(node).transform), 'none');
   await page.getByRole('button', { name: 'End demo' }).click();
-  await page.getByRole('button', { name: 'Start monitoring' }).click();
+  await start.click();
   await state(page, 'waiting', 35000);
+  assert.equal(await page.locator('video').evaluate(v => v.srcObject?.getVideoTracks()[0]?.readyState), 'live');
   for (const file of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm', 'pose_landmarker_lite.task'])
     assert.ok(requests.includes('assets/' + file), file);
   await page.getByRole('button', { name: 'Stop camera' }).click();

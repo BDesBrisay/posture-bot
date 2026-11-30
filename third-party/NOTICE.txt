@@ -6,3 +6,10 @@ Model documentation: https://ai.google.dev/edge/mediapipe/solutions/vision/pose_
 Model card: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf
 Model bundle: https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
 The library and model run on the user's device. Posture Bot supplies the calibration and reminder logic.
+
+Web edition button artwork
+Apple icon from Font Awesome Free 6.7.2 by Fonticons, Inc., licensed CC BY 4.0.
+The icon is rendered in white. Apple is a trademark of Apple Inc.
+Source: https://github.com/FortAwesome/Font-Awesome/blob/6.7.2/svgs/brands/apple.svg
+License: https://creativecommons.org/licenses/by/4.0/
+Chrome logo from Google Chrome: https://www.google.com/chrome/static/images/chrome-logo-m100.svg

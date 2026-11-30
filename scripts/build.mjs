@@ -52,13 +52,14 @@ async function archive(directory, filename) {
   await writeFile('dist/' + filename, packed);
 }
 
-const [model, loader, wasm, shell, monitor, scene, css, localJs, extJs, webJs, landing, webSupport, pkg, manifest] = await Promise.all([
+const [model, loader, wasm, shell, monitor, scene, css, localJs, extJs, webJs, landing, webLaunch, webSupport, pkg, manifest] = await Promise.all([
   modelBytes(), readFile(wasmRoot + loaderName), readFile(wasmRoot + wasmName),
   readFile('packages/shared/shell.html', 'utf8'), readFile('packages/shared/monitor.html', 'utf8'),
   readFile('packages/shared/posture-scene.svg', 'utf8'),
   readFile('packages/shared/style.css', 'utf8'),
   bundle('local'), bundle('chrome-extension'), bundle('web'),
-  readFile('apps/web/landing.html', 'utf8'), readFile('apps/web/support.html', 'utf8'),
+  readFile('apps/web/landing.html', 'utf8'), readFile('apps/web/launch.html', 'utf8'),
+  readFile('apps/web/support.html', 'utf8'),
   readFile('package.json', 'utf8').then(JSON.parse),
   readFile('apps/chrome-extension/manifest.json', 'utf8').then(JSON.parse),
 ]);
@@ -68,7 +69,9 @@ const compact = '<button id="compact" class="quiet" aria-pressed="false">Compact
 function renderMonitor(web = false) {
   return monitor.trim()
     .replace('<!-- app header -->', () => web ? '' : '<header>' + brand + compact + '</header>')
-    .replace('<!-- app demo -->', web ? '' : '<button id="demo">Try demo</button>')
+    .replace('<!-- launch actions -->', () => web ? webLaunch.trim() : '')
+    .replace('<!-- app start -->', web ? '' : '<button id="start" class="primary">Start monitoring</button>')
+    .replace('<!-- app demo -->', web ? '<button id="demo" class="quiet">Camera-free demo</button>' : '<button id="demo">Try demo</button>')
     .replace('<!-- compact action -->', () => web ? compact : '')
     .replace('<!-- footer -->', 'Camera frames stay on this device. Nothing is recorded.')
     .replace('<!-- posture scene -->', () => scene.trim());
@@ -113,7 +116,7 @@ await mkdir(web, { recursive: true });
 await Promise.all([
   writeFile(web + '/index.html', webPage),
   writeFile(web + '/app.js', webJs),
-  cp('apps/web/buy-me-a-coffee.svg', web + '/buy-me-a-coffee.svg'),
+  ...['apple.svg', 'chrome.svg', 'buy-me-a-coffee.svg'].map(icon => cp('apps/web/' + icon, web + '/' + icon)),
   cp(extension + '/assets', web + '/assets', { recursive: true }),
   cp('third-party', web + '/third-party', { recursive: true }),
   cp('apps/chrome-extension/icons/128.png', web + '/icon.png'),

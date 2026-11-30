@@ -6,7 +6,7 @@ A quiet webcam companion for your desk. Sit comfortably for three seconds to set
 
 ## Get the app
 
-[Visit Posture Bot](https://bdesbrisay.github.io/posture-bot/) for all downloads, or [go straight to the web monitor](https://bdesbrisay.github.io/posture-bot/#app) to start monitoring. The **Try on the web** button runs the camera-free demo. The hosted and downloadable browser editions use the same tracker.
+[Visit Posture Bot](https://bdesbrisay.github.io/posture-bot/) for all downloads, or [go straight to the web monitor](https://bdesbrisay.github.io/posture-bot/#app) to start monitoring with **Try it on the web** or open the **Camera-free demo**. The hosted and downloadable browser editions use the same tracker.
 
 | Edition | Install |
 | --- | --- |

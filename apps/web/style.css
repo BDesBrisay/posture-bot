@@ -1,5 +1,4 @@
 .web {
-  --web-ink: #1b382b;
   --web-muted: #516357;
   --web-line: #d4ddcf;
 }
@@ -41,7 +40,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 9px;
-  margin-bottom: 13px;
+  margin-top: 13px;
 }
 .launch-option {
   display: flex;
@@ -50,22 +49,45 @@
   gap: 9px;
   min-height: 50px;
   padding: 10px 13px;
-  border: 1px solid var(--web-line);
+  border: 1px solid var(--launch-border);
   border-radius: 11px;
-  background: #fafbf6;
-  color: var(--web-ink);
+  background: var(--launch-bg);
+  color: var(--launch-color);
   font-size: .94rem;
   font-weight: 660;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
 }
-.launch-option:hover { background: #e8f0e3; border-color: #b6cbb6; }
-.launch-option svg {
+/* The web action starts monitoring, with distinct treatments for the two downloads. */
+.launch-option:hover { background: var(--launch-hover); }
+.launch-web {
+  --launch-bg: #224735;
+  --launch-color: #fff;
+  --launch-border: #224735;
+  --launch-hover: #143524;
+}
+.launch-mac {
+  --launch-bg: #232523;
+  --launch-color: #fff;
+  --launch-border: #232523;
+  --launch-hover: #393d38;
+}
+.launch-chrome {
+  --launch-bg: #edf3ff;
+  --launch-color: #233e72;
+  --launch-border: #c6d6f1;
+  --launch-hover: #e0ebff;
+}
+.launch-actions:has(#start[hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.launch-option :is(svg, img) {
   flex: none;
   width: 21px;
   height: 21px;
-  stroke: #376149;
+  object-fit: contain;
+}
+.launch-web svg {
+  stroke: currentColor;
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -91,7 +113,10 @@
 .install-notes a, .source-links a { color: #28513d; text-underline-offset: 3px; }
 .install-notes code { white-space: break-spaces; overflow-wrap: anywhere; }
 .source-links { display: flex; gap: 12px; white-space: nowrap; }
-.compact .web :is(.site-header, .launch-actions, .site-footer) { display: none; }
+.compact .web :is(.site-header, .download-option, .site-footer) { display: none; }
+.compact .web .launch-actions { display: flex; }
+.compact .web .launch-actions:has(#start[hidden]) { display: none; }
+.compact .web .launch-option { flex-direction: row; min-height: 44px; padding: 8px 12px; }
 .compact .web main.site-wrap { width: min(calc(100% - 24px), 540px); padding-top: 12px; }
 .compact .web .web-app .tile { min-height: 114px; }
 
@@ -102,7 +127,7 @@
   .site-header .mark { width: 29px; height: 29px; }
   .support-link > span { display: none; }
   .launch-option { min-height: 71px; flex-direction: column; padding: 7px 4px; gap: 5px; font-size: .83rem; }
-  .launch-option svg { width: 19px; height: 19px; }
+  .launch-option :is(svg, img) { width: 19px; height: 19px; }
   .web-app .tile { min-height: 214px; padding: 16px; }
 }
 @media (max-width: 355px) {

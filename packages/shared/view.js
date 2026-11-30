@@ -16,7 +16,6 @@ export function createView(actions) {
   const byId = id => document.getElementById(id);
   const setText = (element, text) => { if (element.textContent !== text) element.textContent = text; };
   const preferences = ['sense', 'delay', 'pulse'];
-  const demo = byId('demo');
   let floating = null;
   let current = { state: 'idle' };
   let mode = 'idle';
@@ -48,7 +47,7 @@ export function createView(actions) {
     const active = next === 'live' || next === 'paused';
     const idle = next === 'idle';
     byId('start').hidden = !idle;
-    demo.hidden = !idle && !demo.hasAttribute('data-keep-visible');
+    byId('demo').hidden = !idle;
     byId('stop').hidden = idle;
     byId('stop').textContent = next === 'demo' ? 'End demo' : 'Stop camera';
     byId('pause').hidden = !active;
