@@ -52,16 +52,18 @@ async function archive(directory, filename) {
   await writeFile('dist/' + filename, packed);
 }
 
-const [model, loader, wasm, shell, css, localJs, extJs, webJs, webFooter, pkg, manifest] = await Promise.all([
+const [model, loader, wasm, shell, scene, css, localJs, extJs, webJs, webFooter, pkg, manifest] = await Promise.all([
   modelBytes(), readFile(wasmRoot + loaderName), readFile(wasmRoot + wasmName),
-  readFile('packages/shared/shell.html', 'utf8'), readFile('packages/shared/style.css', 'utf8'),
+  readFile('packages/shared/shell.html', 'utf8'), readFile('packages/shared/posture-scene.svg', 'utf8'),
+  readFile('packages/shared/style.css', 'utf8'),
   bundle('local'), bundle('chrome-extension'), bundle('web'), readFile('apps/web/footer.html', 'utf8'), readFile('package.json', 'utf8').then(JSON.parse),
   readFile('apps/chrome-extension/manifest.json', 'utf8').then(JSON.parse),
 ]);
 if (pkg.version !== manifest.version) throw Error('Extension and package versions must match.');
 function page(style, scripts, { metadata = '', footer = 'Camera frames stay on this device. Nothing is recorded.' } = {}) {
   return shell.replace('<!-- styles -->', () => style).replace('<!-- scripts -->', () => scripts)
-    .replace('<!-- metadata -->', () => metadata).replace('<!-- footer -->', () => footer);
+    .replace('<!-- metadata -->', () => metadata).replace('<!-- footer -->', () => footer)
+    .replace('<!-- posture scene -->', () => scene.trim());
 }
 function supportLink(value) {
   if (!value) return '';

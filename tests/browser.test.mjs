@@ -180,6 +180,18 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   await state(page, 'good');
   assert.equal(await page.locator('video').evaluate(v => v.srcObject), null);
   assert.equal(requests.some(name => name.startsWith('assets/')), false);
+  const torso = page.locator('.pose-torso');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await torso.evaluate(node => getComputedStyle(node).transform), 'none');
+  await page.clock.runFor(8500);
+  await state(page, 'bad');
+  assert.match(await torso.evaluate(node => getComputedStyle(node).transform),
+    /^matrix\(0\.956/);
+  assert.equal(await torso.evaluate(node => getComputedStyle(node).transitionDuration), '0s');
+  assert.equal(await page.locator('.pose-icon-nudge').evaluate(node => getComputedStyle(node).opacity), '1');
+  await page.clock.runFor(10_000);
+  await state(page, 'good');
+  assert.equal(await torso.evaluate(node => getComputedStyle(node).transform), 'none');
   await page.getByRole('button', { name: 'End demo' }).click();
   await page.getByRole('button', { name: 'Start monitoring' }).click();
   await state(page, 'waiting', 35000);

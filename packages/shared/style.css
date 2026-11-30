@@ -4,7 +4,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { width: min(100%, 680px); margin: 0 auto; padding: clamp(22px, 5vw, 54px) 28px 30px; }
+main { width: min(100%, 760px); margin: 0 auto; padding: clamp(22px, 5vw, 54px) 28px 30px; }
 header, .brand, .actions, .section-title, .metrics, label { display: flex; align-items: center; }
 header { justify-content: space-between; margin-bottom: 28px; }
 .brand { font-weight: 720; letter-spacing: -.055em; font-size: 24px; gap: 10px; }
@@ -23,8 +23,8 @@ button:disabled { opacity: .48; cursor: default; }
 :focus-visible { outline: 3px solid #27866a; outline-offset: 3px; }
 .tile {
   --surface: #233e34; --ink: #f1f6e8; --accent: #c8e6ae;
-  background: var(--surface); color: var(--ink); padding: clamp(24px, 5vw, 36px);
-  min-height: 235px; border-radius: 23px; position: relative; overflow: hidden;
+  background: radial-gradient(ellipse at 85% 20%, #f4ffe315, transparent 63%), var(--surface); color: var(--ink); padding: clamp(24px, 5vw, 36px);
+  min-height: 290px; border-radius: 23px; position: relative; overflow: hidden;
   display: flex; align-items: center; isolation: isolate;
 }
 .tile[data-state=good] { --surface: #174e37; --accent: #c6eda3; }
@@ -39,10 +39,26 @@ button:disabled { opacity: .48; cursor: default; }
 .tag::before { content: ""; width: 8px; height: 8px; border: 1.5px solid; border-radius: 50%; }
 [data-state=good] .tag::before, [data-state=bad] .tag::before, [data-state=pending] .tag::before { background: currentColor; }
 h1 { margin: 20px 0 10px; font-size: clamp(32px, 6vw, 49px); line-height: 1.02; letter-spacing: -.05em; font-weight: 480; text-wrap: balance; }
-.tile p { margin: 0; color: var(--ink); line-height: 1.5; font-size: 14px; max-width: 29ch; }
-.diagram { width: 27%; min-width: 75px; margin-left: 12px; color: var(--accent); }
-.diagram svg { display: block; width: 100%; }.guides { opacity: .33; }.chair { opacity: .6; }.landmarks { fill: var(--surface); }
-.torso { transform-origin: 45px 111px; }[data-state=bad] .torso { transform: rotate(11deg); }
+.tile p { margin: 0; color: var(--ink); line-height: 1.5; font-size: 15px; max-width: 29ch; }
+.diagram { flex: 0 0 47%; min-width: 0; margin-left: 18px; }
+.diagram svg { display: block; width: 100%; }
+.pose-torso { transform-origin: 121px 150px; }
+.pose-icon-calm { opacity: 0; }
+[data-state=good] .pose-icon-calm { opacity: 1; }
+[data-state=calibrating] .pose-frame, [data-state=pending] .pose-frame,
+[data-state=bad] .pose-frame { stroke: var(--accent); stroke-opacity: .72; }
+[data-state=pending] .pose-torso { transform: rotate(8deg); }
+[data-state=bad] .pose-torso { transform: rotate(17deg); }
+[data-state=pending] .pose-landmarks, [data-state=bad] .pose-landmarks {
+  fill: var(--accent); stroke: #704232;
+}
+[data-state=pending] .pose-icon-nudge, [data-state=bad] .pose-icon-nudge { opacity: 1; }
+[data-state=bad] .pose-icon-nudge { stroke: var(--accent); }
+[data-state=paused] .pose-icon-pause, [data-state=waiting] .pose-icon-pause { opacity: 1; }
+[data-state=paused] .diagram, [data-state=waiting] .diagram { opacity: .66; }
+@media (prefers-reduced-motion: no-preference) {
+  .tile:not(.still) .pose-torso { transition: transform .42s cubic-bezier(.22, .72, .22, 1); }
+}
 .progress { position: absolute; inset: auto auto 0 0; height: 4px; background: var(--accent); width: 0; }
 .actions { gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .actions .primary { padding-inline: 21px; }
@@ -76,6 +92,14 @@ footer { margin-top: 16px; color: #536456; font-size: 12px; }
 .mini main { padding: 7px; }.mini button { min-height: 34px; padding: 6px 12px; }
 @media (max-width: 450px) {
   main { padding: 20px 16px; }header { margin-bottom: 18px; }
-  .tile { min-height: 200px; padding: 20px; }.diagram { margin-left: 4px; width: 23%; }
+  .tile { min-height: 210px; padding: 18px; }.diagram { margin-left: 5px; flex-basis: 43%; }
+  html:not(.compact):not(.mini) .tile h1 { font-size: clamp(25px, 7.6vw, 34px); }
+  .tile p { font-size: 14px; }
   .metrics > div { padding: 0 14px; }.session { margin-top: 24px; }
+}
+
+@media (max-width: 345px) {
+  .tile { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+  .diagram { width: min(100%, 220px); align-self: center; margin-left: 0; }
+  .tile h1 { margin-top: 12px; }
 }
