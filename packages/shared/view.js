@@ -68,6 +68,7 @@ export function createView(actions) {
     document.documentElement.classList.toggle('compact', on);
     byId('compact').setAttribute('aria-pressed', String(on));
     byId('compact').textContent = on ? 'Full view' : 'Compact view';
+    byId('app')?.scrollIntoView({ block: 'start' });
   }
 
   async function float() {

@@ -38,7 +38,7 @@ button:disabled { opacity: .48; cursor: default; }
 .tag { color: var(--accent); display: flex; gap: 8px; align-items: center; text-transform: uppercase; font-weight: 650; }
 .tag::before { content: ""; width: 8px; height: 8px; border: 1.5px solid; border-radius: 50%; }
 [data-state=good] .tag::before, [data-state=bad] .tag::before, [data-state=pending] .tag::before { background: currentColor; }
-h1 { margin: 20px 0 10px; font-size: clamp(32px, 6vw, 49px); line-height: 1.02; letter-spacing: -.05em; font-weight: 480; text-wrap: balance; }
+.tile-title { margin: 20px 0 10px; font-size: clamp(32px, 6vw, 49px); line-height: 1.02; letter-spacing: -.05em; font-weight: 480; text-wrap: balance; }
 .tile p { margin: 0; color: var(--ink); line-height: 1.5; font-size: 15px; max-width: 29ch; }
 .diagram { flex: 0 0 47%; min-width: 0; margin-left: 18px; }
 .diagram svg { display: block; width: 100%; }
@@ -107,14 +107,14 @@ footer { margin-top: 16px; color: #536456; font-size: 12px; }
 .compact main, .mini main { max-width: 540px; padding: 12px; }
 .compact header { margin-bottom: 8px; }.compact .brand { font-size: 18px; }.compact .mark { display: none; }
 .compact .tile, .mini .tile { min-height: 114px; padding: 16px; border-radius: 13px; }
-.compact h1, .mini h1 { font-size: 25px; margin: 9px 0 5px; }
+.compact .tile-title, .mini .tile-title { font-size: 25px; margin: 9px 0 5px; }
 .compact .diagram, .mini .diagram, .compact .session, .compact details, .compact footer { display: none; }
 .compact .actions, .mini .actions { margin-top: 8px; }
 .mini main { padding: 7px; }.mini button { min-height: 34px; padding: 6px 12px; }
 @media (max-width: 450px) {
   main { padding: 20px 16px; }header { margin-bottom: 18px; }
   .tile { min-height: 210px; padding: 18px; }.diagram { margin-left: 5px; flex-basis: 43%; }
-  html:not(.compact):not(.mini) .tile h1 { font-size: clamp(25px, 7.6vw, 34px); }
+  html:not(.compact):not(.mini) .tile .tile-title { font-size: clamp(25px, 7.6vw, 34px); }
   .tile p { font-size: 14px; }
   .metrics > div { padding: 0 14px; }.session { margin-top: 24px; }
 }
@@ -122,5 +122,5 @@ footer { margin-top: 16px; color: #536456; font-size: 12px; }
 @media (max-width: 345px) {
   .tile { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
   .diagram { width: min(100%, 220px); align-self: center; margin-left: 0; }
-  .tile h1 { margin-top: 12px; }
+  .tile .tile-title { margin-top: 12px; }
 }

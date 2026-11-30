@@ -52,29 +52,42 @@ async function archive(directory, filename) {
   await writeFile('dist/' + filename, packed);
 }
 
-const [model, loader, wasm, shell, scene, css, localJs, extJs, webJs, webFooter, pkg, manifest] = await Promise.all([
+const [model, loader, wasm, shell, monitor, scene, css, localJs, extJs, webJs, landing, webSupport, pkg, manifest] = await Promise.all([
   modelBytes(), readFile(wasmRoot + loaderName), readFile(wasmRoot + wasmName),
-  readFile('packages/shared/shell.html', 'utf8'), readFile('packages/shared/posture-scene.svg', 'utf8'),
+  readFile('packages/shared/shell.html', 'utf8'), readFile('packages/shared/monitor.html', 'utf8'),
+  readFile('packages/shared/posture-scene.svg', 'utf8'),
   readFile('packages/shared/style.css', 'utf8'),
-  bundle('local'), bundle('chrome-extension'), bundle('web'), readFile('apps/web/footer.html', 'utf8'), readFile('package.json', 'utf8').then(JSON.parse),
+  bundle('local'), bundle('chrome-extension'), bundle('web'),
+  readFile('apps/web/landing.html', 'utf8'), readFile('apps/web/support.html', 'utf8'),
+  readFile('package.json', 'utf8').then(JSON.parse),
   readFile('apps/chrome-extension/manifest.json', 'utf8').then(JSON.parse),
 ]);
 if (pkg.version !== manifest.version) throw Error('Extension and package versions must match.');
-function page(style, scripts, { metadata = '', footer = 'Camera frames stay on this device. Nothing is recorded.' } = {}) {
-  return shell.replace('<!-- styles -->', () => style).replace('<!-- scripts -->', () => scripts)
-    .replace('<!-- metadata -->', () => metadata).replace('<!-- footer -->', () => footer)
+const brand = '<div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Posture Bot</div>';
+function renderMonitor(heading = brand, statusHeading = 'h1') {
+  return monitor.trim()
+    .replace('<h1 id="title"', '<' + statusHeading + ' id="title"')
+    .replace('</h1>', '</' + statusHeading + '>')
+    .replace('<!-- monitor heading -->', () => heading)
+    .replace('<!-- footer -->', 'Camera frames stay on this device. Nothing is recorded.')
     .replace('<!-- posture scene -->', () => scene.trim());
+}
+function page(style, scripts) {
+  return shell.replace('<!-- styles -->', () => style)
+    .replace('<!-- scripts -->', () => scripts)
+    .replace('<!-- monitor -->', () => renderMonitor());
 }
 function supportLink(value) {
   if (!value) return '';
   const match = /^https:\/\/(?:www\.)?buymeacoffee\.com\/([a-z\d_-]+)\/?$/i.exec(value.trim());
   if (!match) throw Error('BUY_ME_A_COFFEE_URL must be a Buy Me a Coffee profile URL.');
-  return '<a class="support" href="https://buymeacoffee.com/' + match[1] + '">Buy me a coffee</a>';
+  return '<a class="site-button support" href="https://buymeacoffee.com/' + match[1] + '">Buy me a coffee</a>';
 }
-const webPage = page('<link rel="stylesheet" href="style.css">', '<script defer src="app.js"></script>', {
-  metadata: '<meta name="description" content="A quiet posture reminder for your desk. Calibrate in three seconds and get a nudge when your position changes. Camera frames stay on your device.">\n  <link rel="icon" href="icon.png">',
-  footer: webFooter.replace('<!-- support -->', () => supportLink(process.env.BUY_ME_A_COFFEE_URL)),
-});
+const coffee = supportLink(process.env.BUY_ME_A_COFFEE_URL);
+const webPage = landing
+  .replace('<!-- monitor -->', () => renderMonitor('<h2 id="monitor-title">Web monitor</h2>', 'h3'))
+  .replace('<!-- support nav -->', coffee ? '<a class="support-nav" href="#support">Support</a>' : '')
+  .replace('<!-- support section -->', () => coffee ? webSupport.replace('<!-- support -->', () => coffee).trim() : '');
 
 const embedded = (id, bytes) => '<script type="application/octet-stream" id="' + id + '">' + bytes.toString('base64') + '</script>';
 const thirdParty = await readFile('third-party/NOTICE.txt', 'utf8') + '\n' + await readFile('third-party/Apache-2.0.txt', 'utf8');
@@ -100,6 +113,7 @@ await mkdir(web, { recursive: true });
 await Promise.all([
   writeFile(web + '/index.html', webPage),
   writeFile(web + '/app.js', webJs),
+  writeFile(web + '/posture-scene.svg', scene),
   cp(extension + '/assets', web + '/assets', { recursive: true }),
   cp('third-party', web + '/third-party', { recursive: true }),
   cp('apps/chrome-extension/icons/128.png', web + '/icon.png'),

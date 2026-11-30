@@ -147,7 +147,7 @@ test('offline release archives work as a local file and an installed extension',
 
 test('the web build runs the demo and camera at the GitHub Pages project subpath', { timeout: 60_000 }, async t => {
   const files = new URL('../dist/web/', import.meta.url);
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
   const requests = [];
   const server = createServer(async (req, res) => {
     const basename = req.url.match(/^\/posture-bot\/((?:assets\/)?[a-z\d_.-]+)?$/)?.[1];
@@ -173,8 +173,36 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   page.on('request', req => { if (/^https?:/.test(req.url()) && new URL(req.url()).origin !== origin) external.push(req.url()); });
   await page.clock.install();
   await page.goto(origin + '/posture-bot/');
-  assert.equal(await page.getByRole('link', { name: 'Download for Mac' }).isVisible(), true);
+  assert.equal(await page.getByRole('heading', { name: 'A quiet nudge for your desk.' }).isVisible(), true);
+  const release = 'https://github.com/BDesBrisay/posture-bot/releases/latest/download/';
+  for (const [label, asset] of [
+    ['Download for Mac', 'posture-bot-macos.zip'],
+    ['Download extension', 'posture-bot-chrome.zip'],
+    ['Download offline setup', 'posture-bot-local.zip'],
+  ]) {
+    const button = page.getByRole('link', { name: label, exact: true });
+    assert.equal(await button.isVisible(), true);
+    assert.equal(await button.getAttribute('href'), release + asset);
+  }
+  assert.equal(await page.getByRole('link', { name: 'Use in browser' }).getAttribute('href'), '#app');
+  const support = page.getByRole('link', { name: 'Buy me a coffee', exact: true });
+  if (process.env.BUY_ME_A_COFFEE_URL) {
+    assert.equal(await support.isVisible(), true);
+    assert.match(await support.getAttribute('href'), /^https:\/\/buymeacoffee\.com\/[^/]+$/);
+    assert.equal(await page.getByRole('link', { name: 'Support', exact: true }).getAttribute('href'), '#support');
+  } else {
+    assert.equal(await support.count(), 0);
+    assert.equal(await page.locator('#support').count(), 0);
+  }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.equal(await page.locator('.hero-art').evaluate(image => image.complete && image.naturalWidth > 0), true);
+  await page.getByRole('link', { name: 'Open web app' }).click();
+  assert.equal(new URL(page.url()).hash, '#app');
+  assert.equal(await page.getByRole('heading', { name: 'Web monitor' }).isVisible(), true);
+  await page.getByRole('button', { name: 'Compact view' }).click();
+  assert.equal(await page.locator('.hero').isVisible(), false);
+  await page.getByRole('button', { name: 'Full view' }).click();
+  assert.equal(await page.locator('.hero').isVisible(), true);
   await page.getByRole('button', { name: 'Try demo' }).click();
   await page.clock.runFor(1700);
   await state(page, 'calibrating');
