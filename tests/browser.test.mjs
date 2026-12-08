@@ -8,6 +8,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { unzipSync } from 'fflate';
+import { sampleHistory } from '../packages/shared/demo.js';
 
 async function extract(name, destination) {
   const files = unzipSync(await readFile(new URL('../dist/' + name, import.meta.url)));
@@ -69,6 +70,9 @@ test('offline release archives work as a local file and an installed extension',
         assert.equal(await page.evaluate(() => documentPictureInPicture.window.document.querySelector('#title').textContent), 'Sit back up.');
         await page.evaluate(() => documentPictureInPicture.window.close());
         assert.equal(await page.locator('#nudges').innerText(), '1');
+        assert.equal(await page.locator('#stats-tag').innerText(), 'Sample data');
+        assert.equal(await page.locator('#week-chart .day').count(), 7);
+        assert.ok(await page.locator('#insights li').count() >= 1);
         await page.emulateMedia({ reducedMotion: 'reduce' });
         assert.equal(await page.locator('#tile').evaluate(el => getComputedStyle(el).animationName), 'none');
         await page.clock.runFor(10_000);
@@ -83,6 +87,9 @@ test('offline release archives work as a local file and an installed extension',
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         await page.getByRole('button', { name: 'End demo' }).click();
         await state(page, 'stopped');
+        // Sample history belongs to the demo. Nothing it showed is kept.
+        assert.equal(await page.locator('#stats').getAttribute('data-empty'), 'true');
+        assert.equal(await page.evaluate(() => localStorage.getItem('posturebot.history')), null);
         await page.getByRole('button', { name: 'Full view' }).click();
         await page.locator('summary').click();
         await page.locator('#delay').selectOption('2000');
@@ -253,5 +260,24 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
     assert.ok(requests.includes('assets/' + file), file);
   await page.getByRole('button', { name: 'Stop camera' }).click();
   await state(page, 'stopped');
+
+  // Saved history renders as sessions, a week, hours of the day and observations.
+  const now = await page.evaluate(() => Date.now());
+  await page.evaluate(history => localStorage.setItem('posturebot.history', JSON.stringify(history)), sampleHistory(now));
+  await page.reload();
+  assert.equal(await page.locator('#stats').getAttribute('data-empty'), 'false');
+  assert.equal(await page.locator('#session-heading').innerText(), 'Last session');
+  assert.match(await page.locator('#today-score').innerText(), /^\d+%$/);
+  assert.equal(await page.locator('#recent li').count(), 5);
+  assert.ok(await page.locator('#hour-strip i').count() >= 13);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.locator('#settings summary').click();
+  await page.locator('#break').selectOption('30');
+  assert.equal(await page.evaluate(() => localStorage.getItem('posturebot.break')), '30');
+  assert.match(await page.locator('#session-caption').innerText(), /^Yesterday|^Today|^\w{3},/);
+  await page.getByRole('button', { name: 'Clear history' }).click();
+  await page.getByRole('button', { name: 'Click again to clear' }).click();
+  assert.equal(await page.locator('#stats').getAttribute('data-empty'), 'true');
+  assert.equal(await page.evaluate(() => localStorage.getItem('posturebot.history')), '[]');
   assert.deepEqual(external, []);
 });

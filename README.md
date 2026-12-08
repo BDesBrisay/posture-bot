@@ -33,9 +33,20 @@ The v2.2.0 Mac download is ad hoc signed and unnotarized. Gatekeeper may block i
 
 The tracker estimates visible movement relative to your starting position. Lighting, camera angle and occlusion affect detection. The session percentage uses tracked time after calibration and excludes pauses and gaps.
 
+## Sessions and stats
+
+Every edition keeps a private history and groups it into sessions. Stops, pauses and restarts separated by less than 15 minutes stay in one session and are counted as **restarts** instead of new sessions. Stepping out of view for more than five minutes with the camera on ends the session where you left. Choose a 10, 15, 20 or 30 minute break in **Settings** (or **New Session After a Break Of** on the Mac).
+
+- **This session** shows time upright, nudges, length, restarts and a timeline of the session in five-minute steps.
+- **Your posture** shows today's score against your 7-day average, tracked time, sessions, nudges and your daily streak. A week chart splits each day's tracked time into upright and drifted, and a time-of-day strip shows when you sit best.
+- Short observations appear once there is enough data, such as the hour your posture usually slips, how far into a session it starts to fade, and how this week compares with the last.
+- **Recent sessions** lists your last five sessions with a timeline, nudges, restarts and your best upright stretch.
+
+The demo shows two sample weeks so you can see the stats before using your camera. Sample data is never saved. The Mac menu shows the same numbers, a week chart and observations from the shared stats engine.
+
 ## Privacy
 
-The camera starts only after you select **Start monitoring** and grant camera permission. Frames and landmarks are processed in memory. The app has no backend, accounts, analytics, or video recording. Session statistics reset on the next session. The browser editions save sensitivity, alert delay and pulse preference in local browser storage. The Mac edition saves sensitivity and alert delay in app preferences. Apple Vision runs locally and the Mac app’s sandbox requests camera access only. The extension requests no website access.
+The camera starts only after you select **Start monitoring** and grant camera permission. Frames and landmarks are processed in memory. The app has no backend, accounts, analytics, or video recording. Session history is kept for 180 days on your device and contains only times, tracked and upright durations and nudge counts. **Clear history** removes it. The browser editions save history, sensitivity, alert delay, break length and pulse preference in local browser storage. The Mac edition saves the same in app preferences. Apple Vision runs locally and the Mac app’s sandbox requests camera access only. The extension requests no website access.
 
 ## Build from source
 
@@ -57,7 +68,7 @@ The first build fetches the versioned Google model and verifies its SHA-256 dige
 | `apps/web/` | Hosts the shared browser app with local model assets, download links and an optional support link. |
 | `apps/local/` | Adapts embedded model and WebAssembly assets to a standalone HTML file. |
 | `apps/chrome-extension/` | Owns the Manifest V3 manifest, toolbar launcher, icons and packaged asset paths. |
-| `packages/shared/` | Owns landmark measurements, calibration, reminder timing, camera lifecycle, session UI, settings and demo. All three editions use the posture engine and demo samples. The two browser editions also share the camera UI. |
+| `packages/shared/` | Owns landmark measurements, calibration, reminder timing, session history and stats, camera lifecycle, session UI, settings and demo. All editions use the posture engine, history and demo samples. The browser editions also share the camera and stats UI. |
 
 The build writes `dist/local/PostureBot.html`, the loadable `dist/chrome-extension/` directory, and a distributable ZIP for each browser edition. To make a release, match the version in `package.json` and the extension manifest, refresh the lockfile, build and test, then attach all three ZIPs to a GitHub release for the tested commit. To submit to the Chrome Web Store, use `dist/posture-bot-chrome.zip`, whose root contains the manifest.
 
@@ -78,7 +89,7 @@ The native checks exercise the menu bar, camera lifecycle and shared engine usin
 
 ## Verification
 
-The unit suite exercises calibration, tracking gaps, brief and sustained deviations, recovery, sensitivity and nudge counts. Browser tests unpack both release ZIPs, open the local file and load the extension in an isolated Chromium profile. With networking disabled they exercise the demo, floating indicator, permissions, preferences, layout and actual model inference on a simulated webcam. The default fake camera checks the out-of-view state. To exercise positive calibration as well, supply a looping Y4M clip with a clearly visible head and shoulders.
+The unit suite exercises calibration, tracking gaps, brief and sustained deviations, recovery, sensitivity, nudge counts, session grouping, history recording and stats. Browser tests unpack both release ZIPs, open the local file and load the extension in an isolated Chromium profile. With networking disabled they exercise the demo, floating indicator, permissions, preferences, layout and actual model inference on a simulated webcam. The default fake camera checks the out-of-view state. To exercise positive calibration as well, supply a looping Y4M clip with a clearly visible head and shoulders.
 
 ```sh
 POSTURE_BOT_TEST_VIDEO=/path/to/person.y4m npm run test:browser
