@@ -3,6 +3,7 @@ import { Journal, summarize } from './history.js';
 import { PostureMonitor } from './monitor.js';
 import { createTracker } from './tracker.js';
 import { createView } from './view.js';
+import { mountUpdates } from './updates.js';
 
 const HISTORY_KEY = 'posturebot.history';
 
@@ -12,7 +13,8 @@ const CAMERA_ERRORS = {
   NotReadableError: 'Your camera is busy or unavailable. Close other camera apps, then try again.',
 };
 
-export function mount(getAssets) {
+export function mount(getAssets, { update } = {}) {
+  if (update) mountUpdates(update);
   let monitor = new PostureMonitor();
   let mode = 'idle';
   let generation = 0;

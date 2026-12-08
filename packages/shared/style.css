@@ -192,6 +192,15 @@ footer { margin-top: 16px; color: #536456; font-size: 12px; }
 .recent-head span { font-variant-numeric: tabular-nums; font-weight: 620; }
 .recent .timeline { height: 6px; margin-top: 8px; }
 .recent p { margin: 7px 0 0; font-size: 12.5px; color: #536456; }
+.update { margin-top: 10px; font-size: 13px; color: #536456; }
+.update-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.update .quiet { min-height: 32px; padding: 4px 8px; font-size: 13px; }
+#update-status { margin: 4px 0 0; line-height: 1.5; }
+#update-status:empty { display: none; }
+.update[data-state=available] #update-status { color: #1b332b; font-weight: 560; }
+.update-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 11px 17px; border-radius: 11px; font-size: 14px; font-weight: 620; text-decoration: none; }
+.compact .update { display: none; }
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 560px) {
   .stats-card { padding: 18px 16px 14px; }
