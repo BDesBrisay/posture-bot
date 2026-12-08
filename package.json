@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/monitor.test.mjs",
+    "test": "node --test tests/monitor.test.mjs tests/history.test.mjs",
     "test:browser": "node --test tests/browser.test.mjs",
     "build:macos": "node scripts/build-macos.mjs",
     "test:macos": "bash tests/macos.sh"

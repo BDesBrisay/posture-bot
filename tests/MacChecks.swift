@@ -61,8 +61,12 @@ struct MacChecks {
         wait(7) { companion.status == .pending }
         wait(7) { companion.status == .bad }
         check(camera.authorization == nil && camera.starts == 0, "demo requested camera access")
+        check(engine.stats(breakMinutes: 15)?.sample == true, "demo shows sample history")
+        check(engine.stats(breakMinutes: 15)?.days.count == 7, "week chart data")
         click("End Demo", in: menu)
         check(companion.status == .idle, "demo stop")
+        check(defaults.string(forKey: "history") == nil, "demo kept out of saved history")
+        check(engine.stats(breakMinutes: 15)?.sample == false, "real history after demo")
         print("PASS native demo, green/amber/red transitions and camera-free startup")
 
         click("Start Monitoring", in: menu)
@@ -109,7 +113,13 @@ struct MacChecks {
         click("Stop Monitoring", in: menu)
         resumedFrame(neutral, start + 6200)
         check(companion.status == .idle, "old camera callback after stop")
-        print("PASS permissions, cancellation, camera lifecycle, settings, recalibration and missing frames")
+        check(defaults.string(forKey: "history")?.contains("\"t\":") == true, "session history saved")
+        let stats = engine.stats(breakMinutes: 15)
+        check(stats?.session?.contains("upright") == true, "stats summarise the session")
+        click("Clear History", in: menu)
+        check(engine.stats(breakMinutes: 15)?.session == nil, "history cleared")
+        check(defaults.string(forKey: "history") == "[]", "cleared history saved")
+        print("PASS permissions, cancellation, camera lifecycle, settings, recalibration, missing frames and session history")
 
         if let photo = Bundle.main.url(forResource: "person", withExtension: "jpg") {
             let image = NSImage(contentsOf: photo)!

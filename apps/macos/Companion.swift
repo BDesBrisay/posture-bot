@@ -12,6 +12,16 @@ final class Companion: NSObject {
     private let pauseItem = NSMenuItem()
     private let recalibrateItem = NSMenuItem()
     private let stopItem = NSMenuItem()
+    private let sessionStat = NSMenuItem()
+    private let todayStat = NSMenuItem()
+    private let weekStat = NSMenuItem()
+    private let chartItem = NSMenuItem()
+    private let chart = WeekChart(frame: NSRect(x: 0, y: 0, width: 280, height: 84))
+    private let insightItems = [NSMenuItem(), NSMenuItem()]
+    private let clearItem = NSMenuItem()
+    private var menuOpen = false
+    private var statsAt = 0.0
+    private var breakMinutes: Int
     private let engine: Engine
     private let camera: CameraInput
     private let defaults: UserDefaults
@@ -31,9 +41,11 @@ final class Companion: NSObject {
         self.engine = engine
         self.camera = camera
         self.defaults = defaults
-        defaults.register(defaults: ["sensitivity": 1.0, "delay": 4000])
+        defaults.register(defaults: ["sensitivity": 1.0, "delay": 4000, "breakMinutes": 15])
         sensitivity = defaults.double(forKey: "sensitivity")
         delay = defaults.integer(forKey: "delay")
+        breakMinutes = defaults.integer(forKey: "breakMinutes")
+        if let saved = defaults.string(forKey: "history") { engine.loadHistory(saved) }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
         menu.autoenablesItems = false
@@ -41,6 +53,18 @@ final class Companion: NSObject {
         detail.isEnabled = false
         menu.addItem(heading)
         menu.addItem(detail)
+        menu.addItem(.separator())
+        // Stats sit under the status so a glance at the menu answers "how am I doing?"
+        for entry in [sessionStat, todayStat, weekStat] {
+            entry.isEnabled = false
+            menu.addItem(entry)
+        }
+        chartItem.view = chart
+        menu.addItem(chartItem)
+        for entry in insightItems {
+            entry.isEnabled = false
+            menu.addItem(entry)
+        }
         menu.addItem(.separator())
         add(startItem, "Start Monitoring", #selector(start))
         add(demoItem, "Try Demo", #selector(demo))
@@ -52,12 +76,17 @@ final class Companion: NSObject {
                 selected: Int((sensitivity * 100).rounded()), action: #selector(changeSensitivity(_:)))
         options("Alert After", ["2 seconds", "4 seconds", "7 seconds", "10 seconds"], [2000, 4000, 7000, 10000],
                 selected: delay, action: #selector(changeDelay(_:)))
+        options("New Session After a Break Of", ["10 minutes", "15 minutes", "20 minutes", "30 minutes"], [10, 15, 20, 30],
+                selected: breakMinutes, action: #selector(changeBreak(_:)))
+        add(clearItem, "Clear History", #selector(clearHistory))
         menu.addItem(.separator())
         add(NSMenuItem(), "Quit Posture Bot", #selector(quit))
+        menu.delegate = self
         item.menu = menu
         item.button?.image = Indicator.brand
         item.button?.imagePosition = .imageLeading
         present(.idle)
+        refreshStats()
     }
 
     private func add(_ entry: NSMenuItem, _ title: String, _ action: Selector) {
@@ -94,6 +123,47 @@ final class Companion: NSObject {
         delay = sender.tag
         defaults.set(delay, forKey: "delay")
         select(sender)
+    }
+
+    @objc private func changeBreak(_ sender: NSMenuItem) {
+        breakMinutes = sender.tag
+        defaults.set(breakMinutes, forKey: "breakMinutes")
+        select(sender)
+        refreshStats()
+    }
+
+    @objc private func clearHistory() {
+        engine.clearHistory()
+        saveHistory()
+        refreshStats()
+    }
+
+    private func saveHistory() {
+        if let json = engine.pendingHistory() { defaults.set(json, forKey: "history") }
+    }
+
+    private func line(_ entry: NSMenuItem, _ text: String?, secondary: Bool = false) {
+        entry.isHidden = text == nil
+        guard let text else { return }
+        entry.attributedTitle = NSAttributedString(string: text, attributes: [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: secondary ? 12 : 13, weight: .regular),
+            .foregroundColor: secondary ? NSColor.secondaryLabelColor : NSColor.labelColor,
+        ])
+    }
+
+    private func refreshStats() {
+        statsAt = now
+        guard let stats = engine.stats(breakMinutes: breakMinutes) else { return }
+        line(sessionStat, stats.session)
+        line(todayStat, stats.today)
+        line(weekStat, stats.week)
+        let tracked = stats.days.contains { $0.tracked > 0 }
+        chartItem.isHidden = !tracked
+        chart.days = stats.days
+        for (i, entry) in insightItems.enumerated() {
+            line(entry, i < stats.insights.count ? "· " + stats.insights[i] : nil, secondary: true)
+        }
+        clearItem.isEnabled = !stats.sample && (tracked || stats.session != nil)
     }
 
     private func present(_ next: Indicator, note: String? = nil) {
@@ -143,6 +213,7 @@ final class Companion: NSObject {
                 return
             }
             self.mode = .live
+            self.engine.begin()
             self.activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
                 reason: "Updating the live posture indicator in the menu bar")
             self.present(.starting)
@@ -175,6 +246,8 @@ final class Companion: NSObject {
             camera.stop()
             endActivity()
             engine.interrupt()
+            engine.end()
+            saveHistory()
             mode = .paused
             present(.paused)
             resumeAt = Date().addingTimeInterval(300)
@@ -194,6 +267,7 @@ final class Companion: NSObject {
     @objc private func demo() {
         guard mode == .idle else { return }
         engine.reset()
+        engine.beginDemo()
         mode = .demo
         demoStart = now
         present(.calibrating)
@@ -210,6 +284,8 @@ final class Companion: NSObject {
             return
         }
         if next != status || !detail.isHidden { present(next) }
+        saveHistory()
+        if menuOpen && now - statsAt >= 1000 { refreshStats() }
     }
 
     @objc func stop() { finish(error: nil) }
@@ -225,12 +301,24 @@ final class Companion: NSObject {
         timer = nil
         camera.stop()
         endActivity()
+        engine.end()
+        saveHistory()
         mode = .idle
         present(error == nil ? .idle : .error, note: error)
+        refreshStats()
     }
 
     @objc private func quit() {
         stop()
         NSApp.terminate(nil)
     }
+}
+
+extension Companion: NSMenuDelegate {
+    func menuWillOpen(_ menu: NSMenu) {
+        menuOpen = true
+        refreshStats()
+    }
+
+    func menuDidClose(_ menu: NSMenu) { menuOpen = false }
 }

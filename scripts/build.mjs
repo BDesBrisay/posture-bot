@@ -73,7 +73,7 @@ function renderMonitor(web = false) {
     .replace('<!-- app start -->', web ? '' : '<button id="start" class="primary">Start monitoring</button>')
     .replace('<!-- app demo -->', web ? '<button id="demo" class="quiet">Camera-free demo</button>' : '<button id="demo">Try demo</button>')
     .replace('<!-- compact action -->', () => web ? compact : '')
-    .replace('<!-- footer -->', 'Camera frames stay on this device. Nothing is recorded.')
+    .replace('<!-- footer -->', 'Camera frames and your stats stay on this device. No video is recorded.')
     .replace('<!-- posture scene -->', () => scene.trim());
 }
 function page(style, scripts) {
