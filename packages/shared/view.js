@@ -1,3 +1,5 @@
+import { createStats } from './stats.js';
+
 const copy = {
   idle: ['Camera off', 'Ready when you are.', 'Start in a comfortable sitting position.'],
   loading: ['Starting', 'Opening camera…', 'Allow camera access in your browser.'],
@@ -15,7 +17,9 @@ const copy = {
 export function createView(actions) {
   const byId = id => document.getElementById(id);
   const setText = (element, text) => { if (element.textContent !== text) element.textContent = text; };
-  const preferences = ['sense', 'delay', 'pulse'];
+  const preferences = ['sense', 'delay', 'pulse', 'break'];
+  const stats = createStats(byId);
+  let sessionLabel = 'Camera off';
   let floating = null;
   let current = { state: 'idle' };
   let mode = 'idle';
@@ -33,16 +37,34 @@ export function createView(actions) {
     doc.getElementById('progress').style.width = (progress * 100) + '%';
   }
 
-  function render(result, monitor) {
+  function render(result) {
     current = result;
     paint(document);
     if (floating) paint(floating.document);
-    const { trackedMs, goodMs, nudges } = monitor;
-    setText(byId('percent'), trackedMs >= 1000 ? Math.round(100 * goodMs / trackedMs) + '%' : '—');
-    setText(byId('nudges'), String(nudges));
   }
 
-  function controls(next, sessionLabel) {
+  function showStats(summary, { sample = false } = {}) {
+    const live = mode !== 'idle';
+    stats.session(summary, { live, label: sample && !live ? 'Sample data' : sessionLabel });
+    stats.history(summary, { sample });
+  }
+
+  let clearArmed;
+  byId('clear-history').addEventListener('click', () => {
+    const button = byId('clear-history');
+    if (!clearArmed) {
+      button.textContent = 'Click again to clear';
+      clearArmed = setTimeout(() => { clearArmed = null; button.textContent = 'Clear history'; }, 4000);
+      return;
+    }
+    clearTimeout(clearArmed);
+    clearArmed = null;
+    button.textContent = 'History cleared';
+    setTimeout(() => { button.textContent = 'Clear history'; }, 2000);
+    actions.clearHistory();
+  });
+
+  function controls(next, label) {
     mode = next;
     const active = next === 'live' || next === 'paused';
     const idle = next === 'idle';
@@ -56,7 +78,8 @@ export function createView(actions) {
     byId('calibrate').disabled = next !== 'live';
     byId('video').classList.toggle('active', active);
     byId('preview-hint').hidden = active;
-    byId('session-mode').textContent = sessionLabel;
+    sessionLabel = label;
+    byId('session-mode').textContent = label;
     if (floating) {
       const pause = floating.document.getElementById('mini-pause');
       pause.hidden = !active;
@@ -106,7 +129,7 @@ export function createView(actions) {
       main.append(buttons);
       doc.body.append(main);
       win.addEventListener('pagehide', () => { if (floating === win) floating = null; }, { once: true });
-      controls(mode, byId('session-mode').textContent);
+      controls(mode, sessionLabel);
       paint(doc);
     } catch {
       compact(true);
@@ -126,14 +149,16 @@ export function createView(actions) {
       try { localStorage.setItem(key, id === 'pulse' ? String(input.checked) : input.value); } catch {}
       paint(document);
       if (floating) paint(floating.document);
+      actions.preferences?.();
     });
   }
-  for (const [id, handler] of Object.entries(actions)) byId(id).addEventListener('click', handler);
+  for (const id of ['start', 'demo', 'pause', 'stop', 'calibrate']) byId(id).addEventListener('click', actions[id]);
   byId('compact').onclick = () => compact(!document.documentElement.classList.contains('compact'));
   byId('float').onclick = float;
   return {
-    render, controls, video: byId('video'),
+    render, controls, stats: showStats, video: byId('video'),
     settings: () => [Number(byId('sense').value), Number(byId('delay').value)],
+    breakMinutes: () => Number(byId('break').value),
     notice: message => { byId('notice').textContent = message; },
     closeFloat() { floating?.close(); floating = null; },
   };

@@ -20,12 +20,45 @@
       <!-- compact action -->
     </div>
     <p id="notice" role="status"></p>
-    <section class="session" aria-label="Session statistics">
-      <div class="section-title"><h2>This session</h2><span id="session-mode">Camera off</span></div>
+    <section class="session" id="session-card" aria-labelledby="session-heading">
+      <div class="section-title"><h2 id="session-heading">This session</h2><span id="session-mode">Camera off</span></div>
       <div class="metrics">
-        <div><span>Time in neutral</span><strong id="percent">—</strong></div>
+        <div><span>Time upright</span><strong id="percent">—</strong></div>
         <div><span>Posture nudges</span><strong id="nudges">0</strong></div>
+        <div><span>Session length</span><strong id="duration">—</strong></div>
+        <div><span>Restarts</span><strong id="restarts">0</strong></div>
       </div>
+      <div class="timeline" id="session-timeline" aria-hidden="true"></div>
+      <p class="caption" id="session-caption"></p>
+    </section>
+    <section class="stats" id="stats" aria-labelledby="stats-heading">
+      <div class="section-title"><h2 id="stats-heading">Your posture</h2><span id="stats-tag">Last 7 days</span></div>
+      <div class="stats-card">
+        <div class="stats-head">
+          <div class="hero">
+            <strong id="today-score">—</strong>
+            <span><span id="hero-label">upright today</span> <em id="today-delta" hidden></em></span>
+          </div>
+          <dl class="facts">
+            <div><dt>Tracked today</dt><dd id="today-time">0m</dd></div>
+            <div><dt>Sessions</dt><dd id="today-sessions">0</dd></div>
+            <div><dt>Nudges</dt><dd id="today-nudges">0</dd></div>
+            <div><dt>Streak</dt><dd id="streak">0 days</dd></div>
+          </dl>
+        </div>
+        <figure class="week">
+          <figcaption><span>Daily tracked time <small id="week-total"></small></span><span class="legend"><i class="key upright"></i>Upright<i class="key rest"></i>Drifted</span></figcaption>
+          <div class="week-chart" id="week-chart"></div>
+        </figure>
+        <figure class="hours">
+          <figcaption><span>By time of day</span><span class="legend scale">Less upright<i data-step="0"></i><i data-step="1"></i><i data-step="2"></i><i data-step="3"></i><i data-step="4"></i>More</span></figcaption>
+          <div class="hour-strip" id="hour-strip"></div>
+        </figure>
+        <ul class="insights" id="insights"></ul>
+        <p class="empty">Your history builds as you use Posture Bot and stays on this device. Try the demo to preview two sample weeks.</p>
+      </div>
+      <h3 class="recent-title">Recent sessions</h3>
+      <ol class="recent" id="recent" aria-label="Recent sessions"></ol>
     </section>
     <details id="settings">
       <summary>Settings &amp; camera preview</summary>
@@ -33,12 +66,13 @@
         <label>Sensitivity <select id="sense"><option value="1.35">Relaxed</option><option value="1" selected>Balanced</option><option value="0.75">Sensitive</option></select></label>
         <label>Alert after <select id="delay"><option value="2000">2 seconds</option><option value="4000" selected>4 seconds</option><option value="7000">7 seconds</option><option value="10000">10 seconds</option></select></label>
         <label>Gently pulse on red <input id="pulse" type="checkbox" checked></label>
+        <label>New session after a break of <select id="break"><option value="10">10 minutes</option><option value="15" selected>15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option></select></label>
         <div class="preview">
           <video id="video" autoplay muted playsinline aria-label="Mirrored camera preview"></video>
           <p id="preview-hint">Your camera preview appears here when monitoring.</p>
         </div>
         <p>Keep your head and both shoulders in view. Recalibrate after moving your camera or chair.</p>
-        <button id="calibrate" disabled>Recalibrate</button>
+        <div class="settings-actions"><button id="calibrate" disabled>Recalibrate</button><button id="clear-history" class="quiet">Clear history</button></div>
       </div>
     </details>
     <footer><!-- footer --></footer>
