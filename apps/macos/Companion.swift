@@ -19,6 +19,8 @@ final class Companion: NSObject {
     private let chart = WeekChart(frame: NSRect(x: 0, y: 0, width: 280, height: 84))
     private let insightItems = [NSMenuItem(), NSMenuItem()]
     private let clearItem = NSMenuItem()
+    private let updateItem = NSMenuItem()
+    private let updater: Updater
     private var menuOpen = false
     private var statsAt = 0.0
     private var breakMinutes: Int
@@ -37,8 +39,9 @@ final class Companion: NSObject {
     private var delay: Int
     private var now: Double { ProcessInfo.processInfo.systemUptime * 1000 }
 
-    init(engine: Engine, camera: CameraInput, defaults: UserDefaults = .standard) {
+    init(engine: Engine, camera: CameraInput, defaults: UserDefaults = .standard, updater: Updater = Updater()) {
         self.engine = engine
+        self.updater = updater
         self.camera = camera
         self.defaults = defaults
         defaults.register(defaults: ["sensitivity": 1.0, "delay": 4000, "breakMinutes": 15])
@@ -80,6 +83,8 @@ final class Companion: NSObject {
                 selected: breakMinutes, action: #selector(changeBreak(_:)))
         add(clearItem, "Clear History", #selector(clearHistory))
         menu.addItem(.separator())
+        add(updateItem, "Check for Updates…", #selector(checkForUpdates))
+        updateItem.toolTip = "Posture Bot " + updater.current
         add(NSMenuItem(), "Quit Posture Bot", #selector(quit))
         menu.delegate = self
         item.menu = menu
@@ -306,6 +311,56 @@ final class Companion: NSObject {
         mode = .idle
         present(error == nil ? .idle : .error, note: error)
         refreshStats()
+    }
+
+    @objc private func checkForUpdates() {
+        updateItem.isEnabled = false
+        updateItem.title = "Checking for Updates…"
+        updater.check { [weak self] result in
+            guard let self else { return }
+            self.updateItem.isEnabled = true
+            self.updateItem.title = "Check for Updates…"
+            switch result {
+            case .failure(let error):
+                self.alert("Couldn’t check for updates", error.localizedDescription)
+            case .success(nil):
+                self.alert("Posture Bot is up to date", "You have version " + self.updater.current + ", the latest release.")
+            case .success(let release?):
+                let answer = self.alert("Posture Bot " + release.version + " is available",
+                    "You have " + self.updater.current + ". Posture Bot will download the update, check it against GitHub’s checksum, replace this copy and reopen. macOS may ask for camera access again.",
+                    buttons: ["Update and Reopen", "Later"])
+                if answer == .alertFirstButtonReturn { self.install(release) }
+            }
+        }
+    }
+
+    private func install(_ release: Updater.Release) {
+        stop()
+        updateItem.isEnabled = false
+        updateItem.title = "Updating to " + release.version + "…"
+        updater.install(release) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success:
+                self.updater.relaunch()
+            case .failure(let error):
+                self.updateItem.isEnabled = true
+                self.updateItem.title = "Check for Updates…"
+                let answer = self.alert("Couldn’t install the update", error.localizedDescription + " Make sure Posture Bot is in your Applications folder.",
+                                        buttons: ["Open Download Page", "Close"])
+                if answer == .alertFirstButtonReturn { NSWorkspace.shared.open(release.page) }
+            }
+        }
+    }
+
+    @discardableResult
+    private func alert(_ title: String, _ message: String, buttons: [String] = ["OK"]) -> NSApplication.ModalResponse {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        buttons.forEach { alert.addButton(withTitle: $0) }
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal()
     }
 
     @objc private func quit() {

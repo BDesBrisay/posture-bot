@@ -13,4 +13,9 @@ mount(() => {
     wasmLoaderPath, wasmBinaryPath, model: bytes('model'),
     dispose() { URL.revokeObjectURL(wasmLoaderPath); URL.revokeObjectURL(wasmBinaryPath); },
   };
+}, {
+  update: {
+    asset: 'posture-bot-local.zip',
+    steps: 'Download it, unzip it and replace this PostureBot.html with the new one, then open it again.',
+  },
 });

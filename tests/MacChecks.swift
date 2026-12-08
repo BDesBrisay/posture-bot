@@ -52,6 +52,9 @@ struct MacChecks {
         }
 
         check(camera.authorization == nil && companion.status == .idle, "launch must leave the camera off")
+        check(menu.indexOfItem(withTitle: "Check for Updates…") >= 0, "update menu item")
+        check(Updater.isNewer("v2.10.0", than: "2.9.1") && Updater.isNewer("3", than: "2.9.9"), "newer versions")
+        check(!Updater.isNewer("v2.3.0", than: "2.3.0") && !Updater.isNewer("2.2.9", than: "2.3"), "same or older versions")
         check(companion.item.button?.image != nil, "menu bar brand image")
         check(companion.item.button?.attributedTitle.attribute(.attachment, at: 0, effectiveRange: nil) != nil, "menu bar color badge")
 
