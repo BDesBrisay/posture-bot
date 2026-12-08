@@ -1,7 +1,10 @@
-import { demoSample } from './demo.js';
+import { demoSample, sampleHistory } from './demo.js';
+import { Journal, summarize } from './history.js';
 import { PostureMonitor } from './monitor.js';
 import { createTracker } from './tracker.js';
 import { createView } from './view.js';
+
+const HISTORY_KEY = 'posturebot.history';
 
 const CAMERA_ERRORS = {
   NotAllowedError: 'Camera permission was denied. Allow access in your browser or system settings, then try again.',
@@ -19,8 +22,39 @@ export function mount(getAssets) {
   let resumeAt;
   let lastFrame;
   let lastSeen;
-  const view = createView({ start, demo, pause, stop, calibrate });
-  const show = (state, detail) => view.render({ state, detail }, monitor);
+  const storage = {
+    load: () => JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]'),
+    save: segments => localStorage.setItem(HISTORY_KEY, JSON.stringify(segments)),
+  };
+  const history = new Journal(storage);
+  let journal = history;
+  let statsAt = -Infinity;
+  let statsState;
+  const view = createView({ start, demo, pause, stop, calibrate, clearHistory, preferences: () => refresh(true) });
+  const show = (state, detail) => {
+    view.render({ state, detail });
+    refresh(false, state);
+  };
+
+  // Stats are cheap but not free. Recompute each second, and at once when the posture state changes.
+  function refresh(force = false, state) {
+    const now = performance.now();
+    if (!force && state === statsState && now - statsAt < 1000) return;
+    statsAt = now;
+    statsState = state;
+    view.stats(summarize(journal.segments, { breakMinutes: view.breakMinutes() }), { sample: journal !== history });
+  }
+
+  function observe(result) {
+    journal.record(monitor);
+    view.render(result);
+    refresh(false, result.state);
+  }
+
+  function clearHistory() {
+    history.clear();
+    refresh(true);
+  }
 
   function enter(next, label) {
     mode = next;
@@ -34,6 +68,8 @@ export function mount(getAssets) {
   }
 
   function release() {
+    journal.end();
+    journal = history;
     generation++;
     clearInterval(timer);
     stream?.getTracks().forEach(track => track.stop());
@@ -85,6 +121,7 @@ export function mount(getAssets) {
       const tracker = await trackerPromise;
       if (token !== generation) return;
       enter('live', 'Live');
+      history.begin(monitor);
       show('calibrating');
       lastSeen = performance.now();
       timer = setInterval(() => {
@@ -97,6 +134,7 @@ export function mount(getAssets) {
         if (video.readyState < 2 || lastFrame === video.currentTime || camera.getVideoTracks()[0].muted) {
           if (now - lastSeen > 1500) {
             monitor.interrupt();
+            journal.record(monitor);
             show('waiting', 'Waiting for a fresh camera frame.');
           }
           return;
@@ -104,8 +142,7 @@ export function mount(getAssets) {
         lastSeen = now;
         lastFrame = video.currentTime;
         try {
-          const result = monitor.update(tracker.sample(video, now), now, ...view.settings());
-          view.render(result, monitor);
+          observe(monitor.update(tracker.sample(video, now), now, ...view.settings()));
         } catch (error) {
           tracker.close();
           trackerPromise = null;
@@ -124,9 +161,11 @@ export function mount(getAssets) {
     monitor.interrupt();
     lastSeen = performance.now();
     if (resuming) {
+      history.begin(monitor);
       enter('live', 'Live');
       show('waiting', 'Looking for you again.');
     } else {
+      history.end();
       resumeAt = Date.now() + 300000;
       enter('paused', 'Paused');
       show('paused');
@@ -142,13 +181,16 @@ export function mount(getAssets) {
     if (mode !== 'idle') return;
     release();
     monitor = new PostureMonitor();
+    // The demo shows sample history and never touches what you have recorded.
+    journal = new Journal({ load: () => sampleHistory() });
+    journal.begin(monitor);
     enter('demo', 'Simulated');
     view.notice('Demo uses simulated movement. Your camera is off.');
     const started = performance.now();
     function tick() {
       const now = performance.now();
       const sample = demoSample(now - started);
-      view.render(monitor.update(sample, now, ...view.settings()), monitor);
+      observe(monitor.update(sample, now, ...view.settings()));
     }
     tick();
     timer = setInterval(tick, 125);
