@@ -98,6 +98,37 @@ test('offline release archives work as a local file and an installed extension',
       } finally { await page.close(); }
     });
 
+    await t.test(target + ' checks GitHub for a newer release only when asked', async () => {
+      const page = await context.newPage();
+      const before = external.length;
+      let latest = '0.0.1';
+      const asked = [];
+      await page.route('https://api.github.com/**', route => {
+        asked.push(route.request().url());
+        route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({
+          tag_name: 'v' + latest, html_url: 'https://github.com/BDesBrisay/posture-bot/releases/tag/v' + latest,
+          assets: [{ name: 'posture-bot-' + (target === 'local' ? 'local' : 'chrome') + '.zip', browser_download_url: 'https://example.test/' + target + '.zip' }],
+        }) });
+      });
+      try {
+        await page.goto(url);
+        const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+        assert.equal(await page.locator('#app-version').innerText(), pkg.version);
+        assert.deepEqual(asked, []);
+        await page.getByRole('button', { name: 'Check for updates' }).click();
+        await page.waitForFunction(() => document.querySelector('#update').dataset.state === 'current');
+        latest = '99.0.0';
+        await page.getByRole('button', { name: 'Check for updates' }).click();
+        await page.waitForFunction(() => document.querySelector('#update').dataset.state === 'available');
+        assert.match(await page.locator('#update-status').innerText(), /99\.0\.0 is available/);
+        assert.equal(await page.locator('#update-download').getAttribute('href'), 'https://example.test/' + target + '.zip');
+        assert.equal(await page.getByRole('button', { name: 'Restart Posture Bot' }).isVisible(), target === 'extension');
+        assert.equal(asked.length, 2);
+        // Those two answered checks were the only requests to leave the app.
+        assert.deepEqual(external.splice(before), asked);
+      } finally { await page.close(); }
+    });
+
     await t.test(target + ' handles denied permission and a camera arriving after cancellation', async () => {
       const page = await context.newPage();
       try {
@@ -279,5 +310,7 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   await page.getByRole('button', { name: 'Click again to clear' }).click();
   assert.equal(await page.locator('#stats').getAttribute('data-empty'), 'true');
   assert.equal(await page.evaluate(() => localStorage.getItem('posturebot.history')), '[]');
+  // The hosted app is always current, so it has no update check.
+  assert.equal(await page.locator('#update').count(), 0);
   assert.deepEqual(external, []);
 });
