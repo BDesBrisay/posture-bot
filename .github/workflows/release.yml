@@ -1,0 +1,52 @@
+name: Release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and attach downloads to (for example v2.3.0)
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: test "v$(node -p 'require("./package.json").version')" = "$TAG"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: gh release upload "$TAG" dist/posture-bot-local.zip dist/posture-bot-chrome.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:macos
+      - run: npm run test:macos
+      - run: gh release upload "$TAG" dist/posture-bot-macos.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

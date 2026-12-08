@@ -32,9 +32,12 @@ async function modelBytes() {
   return bytes;
 }
 
+const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+
 async function bundle(target) {
   const result = await build({
     entryPoints: ['apps/' + target + '/main.js'], bundle: true, write: false,
+    define: { __POSTURE_VERSION__: JSON.stringify(version) },
     format: 'iife', target: 'chrome116', minify: true, legalComments: 'inline',
   });
   return result.outputFiles[0].text;
@@ -64,6 +67,15 @@ const [model, loader, wasm, shell, monitor, scene, css, localJs, extJs, webJs, l
   readFile('apps/chrome-extension/manifest.json', 'utf8').then(JSON.parse),
 ]);
 if (pkg.version !== manifest.version) throw Error('Extension and package versions must match.');
+const update = `
+<section class="update" id="update" aria-label="Updates">
+  <div class="update-row"><span>Posture Bot <span id="app-version"></span></span><button id="check-update" class="quiet">Check for updates</button></div>
+  <p id="update-status" role="status"></p>
+  <div class="update-actions" id="update-actions" hidden>
+    <a id="update-download" class="button primary" href="#">Download update</a>
+    <button id="update-restart" hidden>Restart Posture Bot</button>
+  </div>
+</section>`;
 const brand = '<div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Posture Bot</div>';
 const compact = '<button id="compact" class="quiet" aria-pressed="false">Compact view</button>';
 function renderMonitor(web = false) {
@@ -74,7 +86,9 @@ function renderMonitor(web = false) {
     .replace('<!-- app demo -->', web ? '<button id="demo" class="quiet">Camera-free demo</button>' : '<button id="demo">Try demo</button>')
     .replace('<!-- compact action -->', () => web ? compact : '')
     .replace('<!-- footer -->', 'Camera frames and your stats stay on this device. No video is recorded.')
-    .replace('<!-- posture scene -->', () => scene.trim());
+    .replace('<!-- posture scene -->', () => scene.trim())
+    // The hosted web app is always current. Downloaded editions can check for a newer release.
+    .replace('<!-- update -->', () => web ? '' : update.trim());
 }
 function page(style, scripts) {
   return shell.replace('<!-- styles -->', () => style)

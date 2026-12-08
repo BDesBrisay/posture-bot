@@ -22,7 +22,16 @@ All three editions run offline after download. The extension opens its own windo
 
 The Mac edition opens directly into its menu. Green with a check means you’re near your calibrated position. Amber with a chevron means the app is calibrating or checking a change. Red with an exclamation mark asks you to adjust. Gray means tracking is inactive or the camera needs attention. Hover or click for the status in words. The menu offers calibration, sensitivity, alert delay, a five-minute pause, and a camera-free demo. Pause and stop release the camera. Putting the Mac to sleep ends the session.
 
-The v2.2.0 Mac download is ad hoc signed and unnotarized. Gatekeeper may block its first launch. Apple explains how to review the warning and decide whether to open an app you trust. [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445)
+The v2.3.0 Mac download is ad hoc signed and unnotarized. Gatekeeper may block its first launch. Apple explains how to review the warning and decide whether to open an app you trust. [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445)
+
+## Updating
+
+From 2.3.0, downloaded editions can update from inside the app. Nothing contacts GitHub until you ask.
+
+- **Mac**: choose **Check for Updates…** in the menu. If a newer release exists, **Update and Reopen** downloads it, checks it against the SHA-256 digest GitHub publishes for the download, verifies the app's signature, replaces your copy and reopens it. Keep the app in Applications. Because the app is ad hoc signed, macOS may ask for camera access again after an update.
+- **Chrome extension**: open **Check for updates** at the bottom of the window. Download the new ZIP, copy its files over your Posture Bot folder, then select **Restart Posture Bot**. History and settings stay.
+- **Local app**: open **Check for updates** at the bottom of the page, download the new ZIP and replace `PostureBot.html` with the new file.
+- The web app is always current.
 
 ## In the browser editions
 
@@ -46,7 +55,7 @@ The demo shows two sample weeks so you can see the stats before using your camer
 
 ## Privacy
 
-The camera starts only after you select **Start monitoring** and grant camera permission. Frames and landmarks are processed in memory. The app has no backend, accounts, analytics, or video recording. Session history is kept for 180 days on your device and contains only times, tracked and upright durations and nudge counts. **Clear history** removes it. The browser editions save history, sensitivity, alert delay, break length and pulse preference in local browser storage. The Mac edition saves the same in app preferences. Apple Vision runs locally and the Mac app’s sandbox requests camera access only. The extension requests no website access.
+The camera starts only after you select **Start monitoring** and grant camera permission. Frames and landmarks are processed in memory. The app has no backend, accounts, analytics, or video recording. Session history is kept for 180 days on your device and contains only times, tracked and upright durations and nudge counts. **Clear history** removes it. The browser editions save history, sensitivity, alert delay, break length and pulse preference in local browser storage. The Mac edition saves the same in app preferences. Apple Vision runs locally. From 2.3.0 the Mac app runs without the App Sandbox so that it can replace itself during an update. It keeps the hardened runtime and requests only camera access. The extension requests no website access. It may contact `api.github.com` only when you select **Check for updates**.
 
 ## Build from source
 
