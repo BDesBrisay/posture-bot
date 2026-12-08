@@ -19,7 +19,7 @@ const resources = path.join(contents, 'Resources');
 const binary = path.join(contents, 'MacOS', 'PostureBot');
 const info = path.join(contents, 'Info.plist');
 const archive = path.join(temp, 'posture-bot-macos.zip');
-const swiftFiles = ['main', 'Camera', 'Companion', 'Indicator', 'Engine'].map(x => 'apps/macos/' + x + '.swift');
+const swiftFiles = ['main', 'Camera', 'Companion', 'Indicator', 'Engine', 'WeekChart'].map(x => 'apps/macos/' + x + '.swift');
 
 try {
   await mkdir(resources, { recursive: true });
