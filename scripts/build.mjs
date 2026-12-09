@@ -133,6 +133,7 @@ await Promise.all([
   ...['apple.svg', 'chrome.svg', 'buy-me-a-coffee.svg'].map(icon => cp('apps/web/' + icon, web + '/' + icon)),
   cp(extension + '/assets', web + '/assets', { recursive: true }),
   cp('third-party', web + '/third-party', { recursive: true }),
+  cp('apps/web/images', web + '/images', { recursive: true }),
   cp('apps/chrome-extension/icons/128.png', web + '/icon.png'),
   readFile('apps/web/style.css', 'utf8').then(extra => writeFile(web + '/style.css', css + '\n' + extra)),
 ]);
