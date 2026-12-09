@@ -185,10 +185,10 @@ test('offline release archives work as a local file and an installed extension',
 
 test('the web build runs the demo and camera at the GitHub Pages project subpath', { timeout: 60_000 }, async t => {
   const files = new URL('../dist/web/', import.meta.url);
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.webp': 'image/webp' };
   const requests = [];
   const server = createServer(async (req, res) => {
-    const basename = req.url.match(/^\/posture-bot\/((?:assets\/)?[a-z\d_.-]+)?$/)?.[1];
+    const basename = req.url.match(/^\/posture-bot\/((?:(?:assets|images)\/)?[a-z\d_.-]+)?$/)?.[1];
     try {
       if (!req.url.startsWith('/posture-bot/') || (basename === undefined && req.url !== '/posture-bot/'))
         throw Error('Unexpected path');
