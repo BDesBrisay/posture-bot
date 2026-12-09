@@ -13,12 +13,111 @@
 <body class="web">
   <header class="site-wrap site-header">
     <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Posture Bot</div>
-    <!-- support -->
+    <div class="header-end">
+      <a class="new-pill" href="#whats-new"><b>New</b> Sessions &amp; stats</a>
+      <!-- support -->
+    </div>
   </header>
   <main class="site-wrap">
     <section class="web-app" id="app" aria-label="Posture Bot web app" tabindex="-1">
       <!-- monitor -->
     </section>
+
+    <div class="showcase">
+      <section class="sc-intro" id="whats-new" aria-labelledby="whats-new-title">
+        <p class="eyebrow">New in 2.3</p>
+        <h2 id="whats-new-title">See how you really sit.</h2>
+        <p class="lead">Posture Bot now remembers your sessions and turns them into a clear picture of your week. All of it stays on your device.</p>
+      </section>
+
+      <section class="sc-stats" aria-labelledby="stats-title">
+        <div class="sc-stats-copy">
+          <p class="eyebrow light">In-depth stats</p>
+          <h3 id="stats-title">Your week, at a glance.</h3>
+          <p>Every edition now has a full stats view. Try it with two sample weeks, no camera needed.</p>
+          <button type="button" class="sc-demo" data-demo>Preview sample weeks</button>
+        </div>
+        <figure class="sc-shot">
+          <img src="images/stats-week.webp" width="1420" height="1050" loading="lazy" alt="The stats view: 85% upright this week, a bar chart of upright and drifted time for each day, a time-of-day strip, and observations such as “Your posture slips most around 3 PM.”">
+        </figure>
+        <ul class="sc-points">
+          <li><span class="dot" aria-hidden="true">%</span><strong>Score vs your average</strong>Today against your 7-day average, plus a daily streak.</li>
+          <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 16V9M8 16V5M12 16V8M16 16V4"/></svg></span><strong>Week chart</strong>Upright and drifted time for each day.</li>
+          <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="2.5" y="7" width="4" height="6" rx="1"/><rect x="8" y="7" width="4" height="6" rx="1"/><rect x="13.5" y="7" width="4" height="6" rx="1"/></svg></span><strong>Time of day</strong>See which hours you sit best, and when you slump.</li>
+          <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 3a5 5 0 0 1 3 9v2H7v-2a5 5 0 0 1 3-9ZM8 17h4"/></svg></span><strong>Observations</strong>Short notes, like the hour your posture slips.</li>
+        </ul>
+      </section>
+
+      <div class="sc-pair">
+        <section class="sc-card" aria-labelledby="sessions-title">
+          <p class="eyebrow">Smart sessions</p>
+          <h3 id="sessions-title">Quick breaks don’t split your day.</h3>
+          <p>Stops and restarts within 15 minutes count as one session, with each one listed as a restart. Step away longer and a new session begins.</p>
+          <div class="sess-diagram" aria-hidden="true">
+            <div class="sess-row">
+              <div class="sess-group">
+                <span class="sess-label">One session · 2 restarts</span>
+                <div class="sess-track">
+                  <i style="flex:4"></i><b>4m</b><i style="flex:5"></i><b>9m</b><i style="flex:3"></i>
+                </div>
+              </div>
+              <div class="sess-away"><span>40m<span class="wide"> away</span></span></div>
+              <div class="sess-group next">
+                <span class="sess-label">New<span class="wide"> session</span></span>
+                <div class="sess-track"><i style="flex:1"></i></div>
+              </div>
+            </div>
+          </div>
+          <ol class="steps">
+            <li>Pause for a coffee or a call</li>
+            <li>Back within 15 minutes: same session, one more restart</li>
+            <li>Away for longer: a fresh session starts</li>
+          </ol>
+          <p class="fine">Set the break to 10, 15, 20 or 30 minutes in Settings.</p>
+        </section>
+
+        <section class="sc-card" aria-labelledby="updates-title">
+          <p class="eyebrow">In-app updates</p>
+          <h3 id="updates-title">New versions, one click away.</h3>
+          <p>On Mac, choose <strong>Check for Updates…</strong> and Posture Bot handles the rest.</p>
+          <div class="mac-menu" aria-hidden="true">
+            <div class="mac-bar"><span class="mark"><i></i><i></i><i></i></span><span class="ok"></span></div>
+            <ul>
+              <li class="dim">Good posture</li>
+              <li class="sep"></li>
+              <li>Sensitivity<span>›</span></li>
+              <li>Clear History</li>
+              <li class="on">Check for Updates…</li>
+              <li class="sep"></li>
+              <li>Quit Posture Bot</li>
+            </ul>
+          </div>
+          <ol class="steps">
+            <li>Downloads the new version</li>
+            <li>Checks its SHA-256 digest against GitHub</li>
+            <li>Replaces the app and reopens it</li>
+          </ol>
+          <p class="fine">The Chrome extension and offline file show the download and steps. Nothing contacts GitHub until you click.</p>
+        </section>
+      </div>
+
+      <section class="sc-privacy" aria-label="Privacy">
+        <div><strong>Stays on your device</strong><span>Pose detection runs locally. Camera frames never leave your computer.</span></div>
+        <div><strong>No video recorded</strong><span>Only your posture scores are kept, and <em>Clear history</em> removes them.</span></div>
+        <div><strong>Free and open source</strong><span>Read every line on <a href="https://github.com/BDesBrisay/posture-bot">GitHub</a>.</span></div>
+      </section>
+
+      <section class="sc-cta" aria-labelledby="cta-title">
+        <h2 id="cta-title">Sit better, starting now.</h2>
+        <p>Use it in this tab, or keep it running all day.</p>
+        <div class="cta-links">
+          <a class="launch-option launch-web" href="#app">Try it on the web</a>
+          <a class="launch-option launch-mac" href="https://github.com/BDesBrisay/posture-bot/releases/latest/download/posture-bot-macos.zip"><img src="apple.svg" alt="" width="21" height="21">Get the Mac app</a>
+          <a class="launch-option launch-chrome" href="https://github.com/BDesBrisay/posture-bot/releases/latest/download/posture-bot-chrome.zip"><img src="chrome.svg" alt="" width="21" height="21">Add to Chrome</a>
+        </div>
+      </section>
+    </div>
+
     <footer class="site-footer">
       <details class="install">
         <summary>Installation help</summary>
