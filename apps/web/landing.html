@@ -14,7 +14,7 @@
   <header class="site-wrap site-header">
     <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Posture Bot</div>
     <div class="header-end">
-      <a class="new-pill" href="#whats-new"><b>New</b> Sessions &amp; stats</a>
+      <a class="new-pill" href="#whats-new"><b>New</b> Posture cues</a>
       <!-- support -->
     </div>
   </header>
@@ -25,26 +25,57 @@
 
     <div class="showcase">
       <section class="sc-intro" id="whats-new" aria-labelledby="whats-new-title">
-        <p class="eyebrow">New in 2.3</p>
-        <h2 id="whats-new-title">See how you really sit.</h2>
-        <p class="lead">Posture Bot now remembers your sessions and turns them into a clear picture of your week. All of it stays on your device.</p>
+        <p class="eyebrow">New in 2.4</p>
+        <h2 id="whats-new-title">Know what to fix.</h2>
+        <p class="lead">A nudge now tells you what drifted and how to correct it, instead of only that something changed.</p>
       </section>
+
+      <section class="sc-cues" aria-label="The five posture cues">
+        <ul class="cue-cards">
+          <!-- cues -->
+        </ul>
+        <p class="fine">The dashed outline is where you started. The solid one is where you are now.</p>
+      </section>
+
+      <div class="sc-pair">
+        <section class="sc-card" aria-labelledby="move-title">
+          <p class="eyebrow">Movement reminders</p>
+          <h3 id="move-title">Good posture still needs a break.</h3>
+          <p>Sit for 45 minutes and Posture Bot suggests you get up. Two minutes away from the desk resets the clock by itself.</p>
+          <div class="mock mock-move" aria-hidden="true">
+            <p>You’ve been sitting for 45 minutes. Stand up, stretch or get some water.</p>
+            <div><b>Take 5 minutes</b><span>In 10 minutes</span></div>
+          </div>
+          <p class="fine">Choose 30, 45 or 60 minutes, or turn it off in Settings.</p>
+        </section>
+
+        <section class="sc-card" aria-labelledby="alerts-title">
+          <p class="eyebrow">Alerts that reach you</p>
+          <h3 id="alerts-title">Keep it behind your work.</h3>
+          <p>The browser tab shows your status as it changes. Turn on a soft sound or a desktop notification if you want more than a glance.</p>
+          <div class="mock mock-tab" aria-hidden="true">
+            <span class="tab"><i></i>Lift your head · Posture Bot</span>
+            <div class="note"><span class="mark"><i></i><i></i><i></i></span><p><b>Lift your head.</b>Your head has dropped toward your shoulders.</p></div>
+          </div>
+          <p class="fine">Sound and notifications start off. The Mac menu has the sound option too.</p>
+        </section>
+      </div>
 
       <section class="sc-stats" aria-labelledby="stats-title">
         <div class="sc-stats-copy">
           <p class="eyebrow light">In-depth stats</p>
           <h3 id="stats-title">Your week, at a glance.</h3>
-          <p>Every edition now has a full stats view. Try it with two sample weeks, no camera needed.</p>
+          <p>See when you sit well, when you slip and which habit sets off most of your nudges. Try it with two sample weeks, no camera needed.</p>
           <button type="button" class="sc-demo" data-demo>Preview sample weeks</button>
         </div>
         <figure class="sc-shot">
-          <img src="images/stats-week.webp" width="1420" height="1050" loading="lazy" alt="The stats view: 85% upright this week, a bar chart of upright and drifted time for each day, a time-of-day strip, and observations such as “Your posture slips most around 3 PM.”">
+          <img src="images/stats-week.webp" width="1408" height="1386" loading="lazy" alt="The stats view: 85% upright this week, a bar chart of upright and drifted time for each day, a time-of-day strip, a count of nudges by cue, and observations such as “Your posture slips most around 3 PM.”">
         </figure>
         <ul class="sc-points">
           <li><span class="dot" aria-hidden="true">%</span><strong>Score vs your average</strong>Today against your 7-day average, plus a daily streak.</li>
           <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 16V9M8 16V5M12 16V8M16 16V4"/></svg></span><strong>Week chart</strong>Upright and drifted time for each day.</li>
           <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="2.5" y="7" width="4" height="6" rx="1"/><rect x="8" y="7" width="4" height="6" rx="1"/><rect x="13.5" y="7" width="4" height="6" rx="1"/></svg></span><strong>Time of day</strong>See which hours you sit best, and when you slump.</li>
-          <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 3a5 5 0 0 1 3 9v2H7v-2a5 5 0 0 1 3-9ZM8 17h4"/></svg></span><strong>Observations</strong>Short notes, like the hour your posture slips.</li>
+          <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 3a5 5 0 0 1 3 9v2H7v-2a5 5 0 0 1 3-9ZM8 17h4"/></svg></span><strong>Your main habit</strong>Which cue comes up most, with a tip to match.</li>
         </ul>
       </section>
 

@@ -52,6 +52,14 @@ final class Engine {
               context.exception == nil, let data = json.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(Stats.self, from: data)
     }
+    /// The correction for the current nudge, such as "Lift your head".
+    func cue() -> String? {
+        guard let value = api.invokeMethod("cue", withArguments: []), value.isString else { return nil }
+        return value.toString()
+    }
+    func sittingMinutes() -> Int { Int(api.invokeMethod("sittingMinutes", withArguments: [])?.toInt32() ?? 0) }
+    func setMoveMinutes(_ minutes: Int) { api.invokeMethod("setMoveMinutes", withArguments: [minutes]) }
+    func snoozeMove() { api.invokeMethod("snoozeMove", withArguments: []) }
     func interrupt() { api.invokeMethod("interrupt", withArguments: []) }
     func calibrate() { api.invokeMethod("calibrate", withArguments: []) }
 

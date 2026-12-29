@@ -90,3 +90,22 @@ test('side lean, adjustable sensitivity and the selected alert delay affect dete
   assert.equal(frames(lean, 2, 0.75, 2000).state, 'bad');
   assert.equal(monitor.nudges, 1);
 });
+
+test('each kind of drift is named, held through the nudge and cleared on recovery', () => {
+  for (const [cue, pose] of Object.entries({
+    head: slouch,
+    slump: [0.5, 0.56, 0.38, 0, -1.1, 0.02],
+    close: [0.45, 0.49, 0.31, 0, -0.82, 0.02],
+    side: [0.5, 0.48, 0.31, -0.42, -1.1, 0.05],
+    shoulders: [0.52, 0.48, 0.30, 0, -1.1, 0.27],
+  })) {
+    const { frames, monitor } = session();
+    frames(neutral, 25);
+    const nudged = frames(pose, 60);
+    assert.equal(nudged.state, 'bad');
+    assert.equal(nudged.cue, cue);
+    assert.equal(frames(neutral, 1).cue, cue);
+    assert.equal(frames(neutral, 15).cue, null);
+    assert.equal(monitor.cue, null);
+  }
+});

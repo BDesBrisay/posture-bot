@@ -18,6 +18,8 @@ final class Companion: NSObject {
     private let chartItem = NSMenuItem()
     private let chart = WeekChart(frame: NSRect(x: 0, y: 0, width: 280, height: 84))
     private let insightItems = [NSMenuItem(), NSMenuItem()]
+    private let snoozeItem = NSMenuItem()
+    private let soundItem = NSMenuItem()
     private let clearItem = NSMenuItem()
     private let updateItem = NSMenuItem()
     private let updater: Updater
@@ -37,6 +39,9 @@ final class Companion: NSObject {
     private var resumeAt = Date.distantFuture
     private var sensitivity: Double
     private var delay: Int
+    private var moveMinutes: Int
+    private var sound: Bool
+    private var moveAnnounced = false
     private var now: Double { ProcessInfo.processInfo.systemUptime * 1000 }
 
     init(engine: Engine, camera: CameraInput, defaults: UserDefaults = .standard, updater: Updater = Updater()) {
@@ -44,10 +49,13 @@ final class Companion: NSObject {
         self.updater = updater
         self.camera = camera
         self.defaults = defaults
-        defaults.register(defaults: ["sensitivity": 1.0, "delay": 4000, "breakMinutes": 15])
+        defaults.register(defaults: ["sensitivity": 1.0, "delay": 4000, "breakMinutes": 15, "moveMinutes": 45, "sound": false])
         sensitivity = defaults.double(forKey: "sensitivity")
         delay = defaults.integer(forKey: "delay")
         breakMinutes = defaults.integer(forKey: "breakMinutes")
+        moveMinutes = defaults.integer(forKey: "moveMinutes")
+        sound = defaults.bool(forKey: "sound")
+        engine.setMoveMinutes(moveMinutes)
         if let saved = defaults.string(forKey: "history") { engine.loadHistory(saved) }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
@@ -72,6 +80,7 @@ final class Companion: NSObject {
         add(startItem, "Start Monitoring", #selector(start))
         add(demoItem, "Try Demo", #selector(demo))
         add(pauseItem, "Pause for 5 Minutes", #selector(pauseOrResume))
+        add(snoozeItem, "Remind Me in 10 Minutes", #selector(snoozeMove))
         add(recalibrateItem, "Recalibrate", #selector(recalibrate))
         add(stopItem, "Stop Monitoring", #selector(stop))
         menu.addItem(.separator())
@@ -79,8 +88,12 @@ final class Companion: NSObject {
                 selected: Int((sensitivity * 100).rounded()), action: #selector(changeSensitivity(_:)))
         options("Alert After", ["2 seconds", "4 seconds", "7 seconds", "10 seconds"], [2000, 4000, 7000, 10000],
                 selected: delay, action: #selector(changeDelay(_:)))
+        options("Remind Me to Move After", ["Off", "30 minutes", "45 minutes", "60 minutes"], [0, 30, 45, 60],
+                selected: moveMinutes, action: #selector(changeMove(_:)))
         options("New Session After a Break Of", ["10 minutes", "15 minutes", "20 minutes", "30 minutes"], [10, 15, 20, 30],
                 selected: breakMinutes, action: #selector(changeBreak(_:)))
+        add(soundItem, "Play a Soft Sound", #selector(toggleSound))
+        soundItem.state = sound ? .on : .off
         add(clearItem, "Clear History", #selector(clearHistory))
         menu.addItem(.separator())
         add(updateItem, "Check for Updates…", #selector(checkForUpdates))
@@ -137,6 +150,30 @@ final class Companion: NSObject {
         refreshStats()
     }
 
+    @objc private func changeMove(_ sender: NSMenuItem) {
+        moveMinutes = sender.tag
+        defaults.set(moveMinutes, forKey: "moveMinutes")
+        engine.setMoveMinutes(moveMinutes)
+        select(sender)
+    }
+
+    @objc private func toggleSound() {
+        sound.toggle()
+        defaults.set(sound, forKey: "sound")
+        soundItem.state = sound ? .on : .off
+        if sound { play(.bad) }
+    }
+
+    @objc private func snoozeMove() {
+        engine.snoozeMove()
+        moveAnnounced = false
+        if status == .move { present(.good) }
+    }
+
+    private func play(_ indicator: Indicator) {
+        NSSound(named: indicator == .move ? "Glass" : "Tink")?.play()
+    }
+
     @objc private func clearHistory() {
         engine.clearHistory()
         saveHistory()
@@ -173,7 +210,7 @@ final class Companion: NSObject {
 
     private func present(_ next: Indicator, note: String? = nil) {
         status = next
-        let title = (mode == .demo ? "Demo · " : "") + next.label
+        let title = (mode == .demo ? "Demo · " : "") + (next == .bad ? engine.cue() ?? next.label : next.label)
         heading.title = title
         detail.title = note ?? ""
         detail.isHidden = note == nil
@@ -190,6 +227,7 @@ final class Companion: NSObject {
         stopItem.title = mode == .demo ? "End Demo" : "Stop Monitoring"
         pauseItem.isHidden = mode != .live && mode != .paused
         pauseItem.title = mode == .paused ? "Resume Now" : "Pause for 5 Minutes"
+        snoozeItem.isHidden = next != .move
         recalibrateItem.isHidden = mode != .live
     }
 
@@ -288,14 +326,34 @@ final class Companion: NSObject {
             finish(error: "Couldn’t evaluate posture. Try starting again.")
             return
         }
-        if next != status || !detail.isHidden { present(next) }
+        // Good posture without a reminder means the clock was reset or snoozed.
+        if next == .good { moveAnnounced = false }
+        if next == .move {
+            let note = "Sitting for " + String(engine.sittingMinutes()) + " minutes. Stand up and stretch."
+            if status != .move || detail.title != note { announce(next); present(next, note: note) }
+        } else if next != status || !detail.isHidden {
+            announce(next)
+            present(next)
+        }
         saveHistory()
         if menuOpen && now - statsAt >= 1000 { refreshStats() }
+    }
+
+    /// Plays once when a nudge or movement reminder begins, if the sound is on.
+    private func announce(_ next: Indicator) {
+        guard sound, next != status, next == .bad || next == .move else { return }
+        // Returning to a movement reminder after a posture nudge is not a new reminder.
+        if next == .move {
+            guard !moveAnnounced else { return }
+            moveAnnounced = true
+        }
+        play(next)
     }
 
     @objc func stop() { finish(error: nil) }
 
     private func endActivity() {
+        moveAnnounced = false
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
         activity = nil
     }

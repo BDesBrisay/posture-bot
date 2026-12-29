@@ -301,3 +301,29 @@
   .sc-points strong { margin: 0 0 2px; }
   .cta-links .launch-option { min-height: 50px; flex-direction: row; font-size: .9rem; flex: 1 1 100%; }
 }
+
+/* Cue gallery and reminder previews */
+.sc-cues { text-align: center; }
+.cue-cards { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.cue-cards li { display: flex; flex-direction: column; align-items: center; padding: 22px 8px 18px; border-radius: 16px; background: #233e34; color: #c7d4c0; font-size: .82rem; line-height: 1.4; }
+.cue-cards .cue-glyph { width: 68px; height: 68px; margin-bottom: 16px; color: #c8e6ae; }
+.cue-cards .cue-start { stroke-width: .8; }
+.cue-cards .cue-now { stroke-width: 1.3; }
+.cue-cards strong { color: #f6faef; font-size: .9rem; font-weight: 620; }
+.showcase .fine { font-size: .82rem; }
+.mock { margin: 10px 0 4px; padding: 20px 18px; border-radius: 14px; background: #eef2e7; min-height: 176px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.mock-move p { color: #1b332b; font-size: .95rem; }
+.mock-move div { display: flex; gap: 8px; font-size: .82rem; font-weight: 620; }
+.mock-move :is(b, span) { padding: 9px 13px; border-radius: 9px; border: 1px solid #b9c4b7; color: #254737; font-weight: inherit; white-space: nowrap; }
+.mock-move b { background: #224735; border-color: #224735; color: #fff; }
+.mock-tab .tab { align-self: flex-start; max-width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 9px; background: #fff; color: #2c4639; font-size: .8rem; font-weight: 560; }
+.mock-tab .tab i { width: 11px; height: 11px; border-radius: 50%; background: #d1434b; }
+.mock-tab .note { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: 0 8px 22px -12px #0a1c1366; }
+.mock-tab .mark { flex: none; transform: none; }
+.mock-tab .note p { font-size: .82rem; line-height: 1.4; }
+.mock-tab .note b { display: block; color: #1b332b; font-size: .88rem; }
+@media (max-width: 760px) {
+  .cue-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cue-cards li { grid-column: span 2; }
+  .cue-cards li:nth-child(n+4) { grid-column: span 3; }
+}

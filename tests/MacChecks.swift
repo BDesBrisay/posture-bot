@@ -63,6 +63,11 @@ struct MacChecks {
         check(companion.item.button?.toolTip == "Posture Bot · Demo · Good posture", "green demo label")
         wait(7) { companion.status == .pending }
         wait(7) { companion.status == .bad }
+        check(companion.item.button?.toolTip == "Posture Bot · Demo · Lift your head", "nudge names the correction")
+        wait(16) { companion.status == .move }
+        check(engine.sittingMinutes() == 45, "movement reminder after 45 minutes")
+        click("Remind Me in 10 Minutes", in: menu)
+        check(companion.status == .good, "snoozed movement reminder")
         check(camera.authorization == nil && camera.starts == 0, "demo requested camera access")
         check(engine.stats(breakMinutes: 15)?.sample == true, "demo shows sample history")
         check(engine.stats(breakMinutes: 15)?.days.count == 7, "week chart data")
@@ -72,6 +77,8 @@ struct MacChecks {
         check(engine.stats(breakMinutes: 15)?.sample == false, "real history after demo")
         print("PASS native demo, green/amber/red transitions and camera-free startup")
 
+        click("30 minutes", in: menu.item(withTitle: "Remind Me to Move After")!.submenu!)
+        check(defaults.integer(forKey: "moveMinutes") == 30, "saved movement reminder")
         click("Start Monitoring", in: menu)
         camera.authorization?(false)
         check(companion.status == .error && camera.starts == 0, "camera permission denial")

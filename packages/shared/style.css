@@ -50,21 +50,21 @@ button:disabled { opacity: .48; cursor: default; }
 [data-state=good] .pose-icon-calm { opacity: 1; }
 [data-state=calibrating] .pose-frame, [data-state=pending] .pose-frame,
 [data-state=bad] .pose-frame { stroke: var(--accent); stroke-opacity: .72; }
-[data-state=pending] :is(.pose-torso, .pose-sleeve) { transform: rotate(8deg); }
-[data-state=pending] .pose-head { transform: rotate(-2deg); }
-[data-state=pending] .pose-arm {
+[data-state=pending]:not([data-cue=side], [data-cue=shoulders]) :is(.pose-torso, .pose-sleeve) { transform: rotate(8deg); }
+[data-state=pending]:not([data-cue=side], [data-cue=shoulders]) .pose-head { transform: rotate(-2deg); }
+[data-state=pending]:not([data-cue=side], [data-cue=shoulders]) .pose-arm {
   d: path("M129 111 C132 110 135 112 138 115 L146 124 C157 126 171 126 186 126 C190 125 194 126 197 129 L196 132 L186 132 C169 133 153 133 143 132 C139 132 136 129 133 126 L124 118 C122 115 124 112 129 111 Z");
 }
-[data-state=bad] :is(.pose-torso, .pose-sleeve) { transform: rotate(17deg); }
-[data-state=bad] .pose-head { transform: rotate(-6deg); }
-[data-state=bad] .pose-arm {
+[data-state=bad]:not([data-cue=side], [data-cue=shoulders]) :is(.pose-torso, .pose-sleeve) { transform: rotate(17deg); }
+[data-state=bad]:not([data-cue=side], [data-cue=shoulders]) .pose-head { transform: rotate(-6deg); }
+[data-state=bad]:not([data-cue=side], [data-cue=shoulders]) .pose-arm {
   d: path("M135 113 C138 112 141 113 144 116 L151 125 C162 127 174 127 186 126 C190 125 194 126 197 129 L196 132 L186 132 C173 133 158 134 147 133 C143 133 140 131 137 128 L130 120 C128 116 131 114 135 113 Z");
 }
 [data-state=pending] .pose-landmarks, [data-state=bad] .pose-landmarks {
   fill: var(--accent); stroke: #704232;
 }
-[data-state=pending] .pose-reference { opacity: .26; }
-[data-state=bad] .pose-reference { opacity: .58; }
+[data-state=pending]:not([data-cue=side], [data-cue=shoulders]) .pose-reference { opacity: .26; }
+[data-state=bad]:not([data-cue=side], [data-cue=shoulders]) .pose-reference { opacity: .58; }
 [data-state=calibrating] .pose-scan { opacity: .7; }
 [data-state=calibrating] .pose-timer, [data-state=pending] .pose-timer {
   stroke: var(--accent); stroke-dasharray: var(--pose-progress, 0) 1; opacity: .9;
@@ -208,4 +208,34 @@ a.button { display: inline-flex; align-items: center; min-height: 44px; padding:
   .facts { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 4px 12px; }
   .facts dd { font-size: 17px; white-space: nowrap; }
   .week-chart { gap: 6px; height: 130px; }
+}
+
+/* Cues: what drifted, in the tile and in the stats */
+.cue-glyph { fill: none; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.cue-start { stroke: currentColor; stroke-width: 1.2; stroke-dasharray: 1.6 2.4; opacity: .5; }
+.cue-now { stroke: currentColor; stroke-width: 2; }
+.pose-cue { color: var(--accent); }
+.pose-inset { transition: opacity .25s; }
+[data-state=bad]:not([data-cue=""]) .pose-inset { opacity: 1; }
+[data-state=bad]:not([data-cue=""]) .pose-indicator { opacity: 0; }
+.stats .cues { margin-top: 40px; }
+.cue-chart { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cue-chart li { display: grid; grid-template-columns: 122px 1fr 24px; align-items: center; gap: 10px; font-size: 13px; }
+.cue-track i { display: block; height: 10px; min-width: 4px; border-radius: 2px 4px 4px 2px; background: #c0703f; }
+.cue-count { text-align: right; font-weight: 620; font-variant-numeric: tabular-nums; }
+
+/* Movement reminder */
+.move-card { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; margin-top: 12px; padding: 14px 14px 14px 18px; border: 1px solid #c4d6b2; border-radius: 15px; background: #e8f1dc; }
+.move-card p { margin: 0; font-size: 14px; line-height: 1.45; text-wrap: pretty; }
+.move-card div { display: flex; gap: 8px; flex: none; }
+
+.settings-body h3 { margin: 18px 0 4px; font-size: 12px; font-weight: 640; color: #536456; }
+.settings-body h3:first-child { margin-top: 0; }
+#notify-note { margin: 2px 0 6px; color: #7b3524; }
+#notify-note:empty { display: none; }
+label input[type=checkbox] { flex: none; }
+@media (max-width: 560px) {
+  .move-card { flex-direction: column; align-items: stretch; padding: 14px; }
+  .move-card button { flex: 1; }
+  .cue-chart li { grid-template-columns: 112px 1fr 20px; gap: 8px; }
 }
