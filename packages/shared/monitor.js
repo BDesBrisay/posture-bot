@@ -21,16 +21,23 @@ function median(values) {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
-function deviation(sample, baseline) {
+// How far each kind of drift is from the baseline. 1 is the edge of the balanced range.
+function deviations(sample, baseline) {
   const [height, shoulders, nose, offset, width, tilt] = sample;
   const [baseHeight, baseShoulders, baseNose, baseOffset, baseWidth, baseTilt] = baseline;
-  return Math.max(
-    (baseHeight - height) / 0.12,
-    Math.min((shoulders - baseShoulders) / 0.042, (nose - baseNose) / 0.042),
-    Math.abs(offset - baseOffset) / 0.29,
-    Math.min((width - baseWidth) / 0.14, (baseHeight - height) / 0.045),
-    (tilt - baseTilt) / 0.19,
-  );
+  return {
+    head: (baseHeight - height) / 0.12,
+    slump: Math.min((shoulders - baseShoulders) / 0.042, (nose - baseNose) / 0.042),
+    side: Math.abs(offset - baseOffset) / 0.29,
+    close: Math.min((width - baseWidth) / 0.14, (baseHeight - height) / 0.045),
+    shoulders: (tilt - baseTilt) / 0.19,
+  };
+}
+
+// The largest drift names the cue. The current one keeps its place unless another is clearly larger.
+function leading(drifts, current) {
+  const [key, value] = Object.entries(drifts).reduce((a, b) => (b[1] > a[1] ? b : a));
+  return current && value < drifts[current] + 0.25 ? current : key;
 }
 
 export class PostureMonitor {
@@ -54,6 +61,7 @@ export class PostureMonitor {
     this.last = null;
     this.slouchSince = null;
     this.recoverySince = null;
+    this.cue = null;
     this.state = 'waiting';
   }
 
@@ -89,7 +97,8 @@ export class PostureMonitor {
     this.filtered = this.filtered
       ? sample.map((value, i) => this.filtered[i] + alpha * (value - this.filtered[i]))
       : sample;
-    const score = deviation(this.filtered, this.baseline) / sensitivity;
+    const drifts = deviations(this.filtered, this.baseline);
+    const score = Math.max(...Object.values(drifts)) / sensitivity;
     this.trackedMs += dt;
     if (score < 1) this.goodMs += dt;
     if (this.state === 'bad') {
@@ -101,6 +110,7 @@ export class PostureMonitor {
       }
     } else if (score >= 1) {
       this.slouchSince ??= now;
+      this.cue = leading(drifts, this.cue);
       if (now - this.slouchSince >= delay) {
         this.state = 'bad';
         this.nudges++;
@@ -113,7 +123,8 @@ export class PostureMonitor {
     if (this.state === 'good') {
       this.slouchSince = null;
       this.recoverySince = null;
+      this.cue = null;
     }
-    return { state: this.state, progress: this.state === 'pending' ? (now - this.slouchSince) / delay : 0 };
+    return { state: this.state, cue: this.cue, progress: this.state === 'pending' ? (now - this.slouchSince) / delay : 0 };
   }
 }

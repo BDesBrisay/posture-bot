@@ -41,7 +41,7 @@ export function createStats(byId) {
   const set = (id, text) => { const el = byId(id); if (el && el.textContent !== text) el.textContent = text; };
   const html = (id, markup) => { const el = byId(id); if (el && el.innerHTML !== markup) el.innerHTML = markup; };
 
-  function session(summary, { live, label }) {
+  function session(summary, { live, label, sittingMs = 0 }) {
     const shown = summary.current ?? summary.last;
     const active = Boolean(summary.current);
     set('session-heading', active || live || !shown ? 'This session' : 'Last session');
@@ -59,13 +59,15 @@ export function createStats(byId) {
     set('duration', duration(shown.end - shown.start));
     set('restarts', String(shown.restarts));
     html('session-timeline', timeline(shown));
-    set('session-caption', active || live
+    set('session-caption', active && sittingMs >= MINUTE
+      ? 'Started ' + timeOf(shown.start) + '. Sitting for ' + duration(sittingMs) + ' since your last break.'
+      : active || live
       ? 'Started ' + timeOf(shown.start) + '. Breaks under ' + summary.breakMinutes + ' min stay in this session.'
       : dayName(shown.start, summary.now) + ', ' + timeOf(shown.start) + '–' + timeOf(shown.end) + '.');
   }
 
   function history(summary, { sample }) {
-    const { today, week, thisWeek, hours, streak, insights, recent, now } = summary;
+    const { today, week, thisWeek, hours, streak, insights, recent, cues, now } = summary;
     byId('stats').dataset.empty = String(!summary.sessionCount);
     set('stats-tag', sample ? 'Sample data' : 'Last 7 days');
     // Lead with today once there is something to show. Until then, the week speaks.
@@ -107,6 +109,13 @@ export function createStats(byId) {
       const tick = h % 3 === 0 ? `<b>${hourLabel(h).replace(' ', '').toLowerCase().replace('m', '')}</b>` : '';
       return `<i data-step="${step(hour.score)}" title="${tip}">${tick}</i>`;
     }).join(''));
+
+    byId('cue-figure').hidden = !cues.length;
+    const top = cues[0]?.count ?? 1;
+    const total = cues.reduce((sum, cue) => sum + cue.count, 0);
+    set('cue-total', total ? total + (total === 1 ? ' nudge' : ' nudges') + ' this week' : '');
+    html('cue-chart', cues.map(cue => `<li title="${cue.label}: ${cue.count} of ${total} nudges"><span class="cue-label">${cue.label}</span>` +
+      `<span class="cue-track"><i style="width:${(cue.count / top * 100).toFixed(1)}%"></i></span><span class="cue-count">${cue.count}</span></li>`).join(''));
 
     html('insights', insights.length ? insights.map(item => `<li data-tone="${item.tone}">${escape(item.text)}</li>`).join('')
       : '<li data-tone="neutral">Insights appear after about half an hour of tracking.</li>');

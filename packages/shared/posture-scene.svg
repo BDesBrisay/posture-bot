@@ -113,4 +113,9 @@
     <path class="pose-icon-nudge" d="M242 42v5.5m0 3.7v.2" stroke="#ffe8a5" stroke-width="1.8" stroke-linecap="round" opacity="0"/>
     <path class="pose-icon-pause" d="M240 43.5v7m4-7v7" stroke="#d2ddd3" stroke-width="1.5" stroke-linecap="round" opacity="0"/>
   </g>
+  <!-- A front view of the drift, for changes a side view can't show. -->
+  <g class="pose-inset" opacity="0">
+    <rect x="205" y="25" width="52" height="54" rx="12" fill="#142f29" fill-opacity=".72" stroke="#ffd3c3" stroke-opacity=".4"/>
+    <svg class="pose-cue" x="212" y="32" width="38" height="38"/>
+  </g>
 </svg>

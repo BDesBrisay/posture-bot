@@ -1,3 +1,4 @@
+import { CUES, cueGlyph } from './cues.js';
 import { createStats } from './stats.js';
 
 const copy = {
@@ -17,7 +18,11 @@ const copy = {
 export function createView(actions) {
   const byId = id => document.getElementById(id);
   const setText = (element, text) => { if (element.textContent !== text) element.textContent = text; };
-  const preferences = ['sense', 'delay', 'pulse', 'break'];
+  const preferences = ['sense', 'delay', 'pulse', 'break', 'move', 'sound', 'notify'];
+  const pageTitle = document.title;
+  const icon = document.querySelector('link[rel=icon]') ?? document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' }));
+  const pageIcon = icon.getAttribute('href');
+  let sittingFor = null;
   const stats = createStats(byId);
   let sessionLabel = 'Camera off';
   let floating = null;
@@ -25,10 +30,21 @@ export function createView(actions) {
   let mode = 'idle';
 
   function paint(doc) {
-    const { state, progress = 0, detail, unstable } = current;
-    const [tag, title, description] = copy[state];
+    const { state, progress = 0, detail, unstable, cue } = current;
+    let [tag, title, description] = copy[state];
+    if (state === 'bad' && cue) ({ title, detail: description } = CUES[cue]);
+    // A movement reminder waits for good posture, so there is only ever one thing to act on.
+    if (state === 'good' && sittingFor !== null) {
+      [tag, title, description] = ['Reminder', 'Time to move.', 'Two minutes away from your desk is enough.'];
+    }
     const tile = doc.getElementById('tile');
     tile.dataset.state = state;
+    tile.dataset.cue = cue ?? '';
+    const slot = tile.querySelector('.pose-cue');
+    if (cue && slot.dataset.cue !== cue) {
+      slot.dataset.cue = cue;
+      slot.innerHTML = cueGlyph(cue);
+    }
     tile.style.setProperty('--pose-progress', progress);
     tile.classList.toggle('still', !byId('pulse').checked);
     setText(doc.getElementById('tag'), (mode === 'demo' ? 'Demo · ' : '') + tag);
@@ -37,15 +53,36 @@ export function createView(actions) {
     doc.getElementById('progress').style.width = (progress * 100) + '%';
   }
 
+  // The tab shows the same status, so you can check it without switching windows.
+  function paintTab() {
+    const { state, cue } = current;
+    const color = { good: '#2f9e5f', pending: '#d99a1c', calibrating: '#d99a1c', bad: '#d1434b' }[state] ?? '#8b968c';
+    const active = mode === 'live' || mode === 'paused' || mode === 'demo';
+    const label = state === 'bad' && cue ? CUES[cue].title : state === 'good' && sittingFor !== null ? 'Time to move.' : copy[state][1];
+    const title = active ? label.replace(/\.$/, '') + ' · Posture Bot' : pageTitle;
+    if (document.title !== title) document.title = title;
+    const href = active ? 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="' + color + '"/></svg>') : pageIcon ?? 'data:,';
+    if (icon.getAttribute('href') !== href) icon.setAttribute('href', href);
+  }
+
+  function movement(minutes) {
+    if (minutes === sittingFor) return;
+    sittingFor = minutes;
+    byId('move-card').hidden = minutes === null;
+    if (minutes !== null) setText(byId('move-text'), 'You’ve been sitting for ' + minutes + ' minutes. Stand up, stretch or get some water.');
+    render(current);
+  }
+
   function render(result) {
     current = result;
     paint(document);
+    paintTab();
     if (floating) paint(floating.document);
   }
 
-  function showStats(summary, { sample = false } = {}) {
+  function showStats(summary, { sample = false, sittingMs = 0 } = {}) {
     const live = mode !== 'idle';
-    stats.session(summary, { live, label: sample && !live ? 'Sample data' : sessionLabel });
+    stats.session(summary, { live, sittingMs, label: sample && !live ? 'Sample data' : sessionLabel });
     stats.history(summary, { sample });
   }
 
@@ -137,28 +174,48 @@ export function createView(actions) {
     }
   }
 
+  async function confirmNotify(input) {
+    const note = byId('notify-note');
+    note.textContent = '';
+    if (!input.checked) return;
+    if (await actions.alerts.allowNotifications()) {
+      actions.alerts.notify('Notifications are on', 'Posture Bot will reach you here when its window is in the background.');
+    } else {
+      input.checked = false;
+      note.textContent = 'Notifications are blocked here. Allow them in your browser’s site settings, or use the sound instead.';
+    }
+  }
+
   for (const id of preferences) {
     const input = byId(id);
     const key = 'posturebot.' + id;
     try {
       const saved = localStorage.getItem(key);
-      if (id === 'pulse') input.checked = saved !== 'false';
+      if (input.type === 'checkbox') input.checked = saved === null ? input.defaultChecked : saved === 'true';
       else if (Array.from(input.options).some(o => o.value === saved)) input.value = saved;
     } catch { /* Private browser settings can disable storage. */ }
-    input.addEventListener('change', () => {
-      try { localStorage.setItem(key, id === 'pulse' ? String(input.checked) : input.value); } catch {}
+    input.addEventListener('change', async () => {
+      if (id === 'sound' && input.checked) { actions.alerts.unlock(); actions.alerts.chime(); }
+      if (id === 'notify') await confirmNotify(input);
+      try { localStorage.setItem(key, input.type === 'checkbox' ? String(input.checked) : input.value); } catch {}
       paint(document);
       if (floating) paint(floating.document);
       actions.preferences?.();
     });
   }
   for (const id of ['start', 'demo', 'pause', 'stop', 'calibrate']) byId(id).addEventListener('click', actions[id]);
+  byId('move-now').addEventListener('click', actions.takeBreak);
+  byId('move-later').addEventListener('click', actions.snooze);
+  // Permission can be withdrawn in browser settings after the choice was saved.
+  if (byId('notify').checked && !actions.alerts.canNotify()) byId('notify').checked = false;
   byId('compact').onclick = () => compact(!document.documentElement.classList.contains('compact'));
   byId('float').onclick = float;
   return {
-    render, controls, stats: showStats, video: byId('video'),
+    render, controls, movement, stats: showStats, video: byId('video'),
     settings: () => [Number(byId('sense').value), Number(byId('delay').value)],
     breakMinutes: () => Number(byId('break').value),
+    moveMinutes: () => Number(byId('move').value),
+    alerts: () => ({ sound: byId('sound').checked, notify: byId('notify').checked }),
     notice: message => { byId('notice').textContent = message; },
     closeFloat() { floating?.close(); floating = null; },
   };

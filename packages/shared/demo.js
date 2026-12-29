@@ -1,10 +1,15 @@
 const neutral = [0.52, 0.48, 0.30, 0, -1.1, 0.02];
-const slouch = [0.30, 0.55, 0.45, 0, -1.02, 0.04];
+// Each demo cycle drifts a different way, so the walkthrough shows how the cue changes.
+const drifts = [
+  [0.30, 0.55, 0.45, 0, -1.02, 0.04],
+  [0.45, 0.49, 0.31, 0, -0.82, 0.02],
+  [0.50, 0.48, 0.31, 0.42, -1.1, 0.05],
+];
 
 export function demoSample(elapsedMs) {
   const seconds = (elapsedMs / 1000) % 30;
   if (seconds >= 25 && seconds < 28) return null;
-  return seconds >= 7 && seconds < 20 ? slouch : neutral;
+  return seconds >= 7 && seconds < 20 ? drifts[Math.floor(elapsedMs / 30_000) % drifts.length] : neutral;
 }
 
 // Two weeks of plausible desk days so the demo can show what the stats look like.
@@ -12,6 +17,12 @@ export function demoSample(elapsedMs) {
 export function sampleHistory(now = Date.now()) {
   let seed = 7;
   const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  // Cues use their own sequence so the rest of the sample stays the same.
+  let cueSeed = 11;
+  const sampleCue = () => {
+    const roll = (cueSeed = (cueSeed * 16807) % 2147483647) / 2147483647;
+    return roll < 0.46 ? 'head' : roll < 0.7 ? 'close' : roll < 0.87 ? 'slump' : roll < 0.95 ? 'side' : 'shoulders';
+  };
   const bucket = 5 * 60_000;
   const segments = [];
   const today = new Date(now);
@@ -33,7 +44,7 @@ export function sampleHistory(now = Date.now()) {
         const s = edges[i];
         const e = Math.min(edges[i + 1], latest);
         if (e <= s) continue;
-        const segment = { s: Math.round(s), e: Math.round(e), t: 0, g: 0, n: 0, u: 0, b: [] };
+        const segment = { s: Math.round(s), e: Math.round(e), t: 0, g: 0, n: 0, u: 0, b: [], c: {} };
         for (let at = s; at < e; at += bucket) {
           const span = Math.min(bucket, e - at);
           const clock = new Date(at).getHours() + new Date(at).getMinutes() / 60;
@@ -43,6 +54,7 @@ export function sampleHistory(now = Date.now()) {
           const tracked = Math.round(span * (0.88 + random() * 0.1));
           const upright = Math.round(tracked * Math.max(0.35, Math.min(0.99, quality)));
           const nudges = random() < (1 - quality) * 1.4 ? 1 : 0;
+          if (nudges) { const cue = sampleCue(); segment.c[cue] = (segment.c[cue] ?? 0) + 1; }
           segment.t += tracked; segment.g += upright; segment.n += nudges;
           segment.u = Math.min(Math.round(e - s), Math.max(segment.u, Math.round(upright * (1 + random() * 2.4))));
           segment.b.push([Math.floor(at / bucket), tracked, upright, nudges]);

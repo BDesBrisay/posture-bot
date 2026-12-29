@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { groupSessions, Journal, MINUTE, summarize } from '../packages/shared/history.js';
+import { REST, SittingClock, SNOOZE } from '../packages/shared/movement.js';
 import { sampleHistory } from '../packages/shared/demo.js';
 
 const segment = (startMin, endMin, { score = 0.9, nudges = 0 } = {}, base = Date.UTC(2026, 0, 5, 14)) => {
@@ -88,4 +89,41 @@ test('summaries cover days, hours, streaks and insights from the shared sample',
   assert.equal(empty.today.score, null);
   assert.equal(empty.insights.length, 0);
   assert.equal(empty.current, null);
+});
+
+test('nudges are counted by cue and older history without cues still reads', () => {
+  const now = new Date(2026, 11, 8, 17).getTime();
+  const journal = new Journal({ load: () => [segment(-60 * 24, -60 * 24 + 30, { nudges: 3 }, now)] });
+  const monitor = fakeMonitor();
+  journal.begin(monitor, now - 600_000);
+  for (const cue of ['head', 'head', 'close', 'head', 'head']) {
+    Object.assign(monitor, { cue, state: 'bad', nudges: monitor.nudges + 1, trackedMs: monitor.trackedMs + 60_000 });
+    journal.record(monitor, now - 600_000 + monitor.trackedMs);
+  }
+  journal.end(now);
+  assert.deepEqual(journal.segments.at(-1).c, { head: 4, close: 1 });
+  const summary = summarize(journal.segments, { now });
+  assert.deepEqual(summary.cues.map(cue => [cue.key, cue.count]), [['head', 4], ['close', 1]]);
+  assert.ok(summary.insights.some(item => item.text.startsWith('80% of nudges are from your head dropping.')));
+  assert.equal(summary.thisWeek.nudges, 8);
+});
+
+test('the sitting clock ignores short gaps, resets after a real break and can be snoozed', () => {
+  const clock = new SittingClock();
+  let now = 1_000_000;
+  const sit = minutes => { for (let i = 0; i < minutes * 60; i++) clock.seen(now += 1000); };
+  sit(30);
+  now += REST - 2000;
+  sit(14);
+  assert.equal(clock.due(45, now), true);
+  assert.equal(clock.due(60, now), false);
+  assert.equal(clock.due(0, now), false);
+  clock.snooze(now);
+  assert.equal(clock.due(45, now), false);
+  sit(SNOOZE / MINUTE);
+  assert.equal(clock.due(45, now), true);
+  now += REST;
+  assert.equal(clock.sittingMs(now), 0);
+  clock.seen(now);
+  assert.equal(clock.due(45, now), false);
 });

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { zipSync } from 'fflate';
+import { CUE_KEYS, cueGlyph, CUES } from '../packages/shared/cues.js';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const modelName = 'pose_landmarker_lite.task';
@@ -104,6 +105,8 @@ function supportURL(value) {
 const coffee = supportURL(process.env.BUY_ME_A_COFFEE_URL);
 const webPage = landing
   .replace('<!-- monitor -->', () => renderMonitor(true))
+  .replace('<!-- cues -->', () => CUE_KEYS.map(key =>
+    '<li>' + cueGlyph(key) + '<strong>' + CUES[key].label + '</strong><span>' + CUES[key].title + '</span></li>').join('\n          '))
   .replace('<!-- support -->', () => coffee ? webSupport.replace('<!-- support url -->', () => coffee).trim() : '');
 
 const embedded = (id, bytes) => '<script type="application/octet-stream" id="' + id + '">' + bytes.toString('base64') + '</script>';

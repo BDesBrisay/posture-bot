@@ -1,11 +1,16 @@
 import { measurePose, PostureMonitor } from '../../packages/shared/monitor.js';
+import { CUES } from '../../packages/shared/cues.js';
 import { demoSample, sampleHistory } from '../../packages/shared/demo.js';
 import { duration, Journal, summarize } from '../../packages/shared/history.js';
+import { DEFAULT_MOVE_MINUTES, SittingClock } from '../../packages/shared/movement.js';
 
 let monitor = new PostureMonitor();
 let unsaved = null;
 let history = new Journal({ save: segments => { unsaved = segments; } });
 let journal = history;
+const sitting = new SittingClock();
+let clock = sitting;
+let moveMinutes = DEFAULT_MOVE_MINUTES;
 
 export function reset() { monitor = new PostureMonitor(); }
 export function interrupt() { monitor.interrupt(); journal.record(monitor); }
@@ -14,15 +19,24 @@ export function calibrate() { monitor.calibrate(); }
 export function observe(points, aspect, now, sensitivity, delay) {
   const landmarks = [];
   [landmarks[0], landmarks[11], landmarks[12]] = points;
-  const { state } = monitor.update(measurePose(landmarks, aspect), now, sensitivity, delay);
-  journal.record(monitor);
-  return state;
+  return settle(monitor.update(measurePose(landmarks, aspect), now, sensitivity, delay));
 }
 
-export function demo(elapsedMs, now, sensitivity, delay) {
-  const { state } = monitor.update(demoSample(elapsedMs), now, sensitivity, delay);
+// A movement reminder waits for good posture, so there is only ever one thing to act on.
+function settle({ state }) {
   journal.record(monitor);
-  return state;
+  if (state !== 'waiting') clock.seen();
+  return state === 'good' && clock.due(moveMinutes) ? 'move' : state;
+}
+
+// The correction to show in the menu while the indicator is red.
+export function cue() { return monitor.state === 'bad' && monitor.cue ? CUES[monitor.cue].menu : null; }
+export function sittingMinutes() { return Math.floor(clock.sittingMs() / 60_000); }
+export function setMoveMinutes(minutes) { moveMinutes = minutes; }
+export function snoozeMove() { clock.snooze(); }
+
+export function demo(elapsedMs, now, sensitivity, delay) {
+  return settle(monitor.update(demoSample(elapsedMs), now, sensitivity, delay));
 }
 
 // History lives in the app's preferences. Swift hands it in at launch and collects changes.
@@ -43,10 +57,12 @@ export function beginDemo() {
   journal.end();
   journal = new Journal({ load: () => sampleHistory() });
   journal.begin(monitor);
+  clock = SittingClock.demo(moveMinutes);
 }
 export function end() {
   journal.end();
   journal = history;
+  clock = sitting;
 }
 export function clearHistory() { history.clear(); }
 

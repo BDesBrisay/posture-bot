@@ -67,7 +67,8 @@ test('offline release archives work as a local file and an installed extension',
         await page.waitForFunction(() => documentPictureInPicture.window?.document.querySelector('#title')?.textContent === 'Good posture.');
         await page.clock.runFor(8500);
         await state(page, 'bad');
-        assert.equal(await page.evaluate(() => documentPictureInPicture.window.document.querySelector('#title').textContent), 'Sit back up.');
+        assert.equal(await page.evaluate(() => documentPictureInPicture.window.document.querySelector('#title').textContent), 'Lift your head.');
+        assert.match(await page.title(), /^Lift your head · /);
         await page.evaluate(() => documentPictureInPicture.window.close());
         assert.equal(await page.locator('#nudges').innerText(), '1');
         assert.equal(await page.locator('#stats-tag').innerText(), 'Sample data');
@@ -75,8 +76,15 @@ test('offline release archives work as a local file and an installed extension',
         assert.ok(await page.locator('#insights li').count() >= 1);
         await page.emulateMedia({ reducedMotion: 'reduce' });
         assert.equal(await page.locator('#tile').evaluate(el => getComputedStyle(el).animationName), 'none');
+        assert.ok(await page.locator('#cue-chart li').count() >= 3);
+        assert.equal(await page.locator('#move-card').isVisible(), false);
         await page.clock.runFor(10_000);
         await state(page, 'good');
+        // The demo's clock starts partway through, so a movement reminder is due by now.
+        assert.equal(await page.locator('#title').innerText(), 'Time to move.');
+        await page.getByRole('button', { name: 'In 10 minutes' }).click();
+        assert.equal(await page.locator('#move-card').isVisible(), false);
+        assert.equal(await page.locator('#title').innerText(), 'Good posture.');
         await page.clock.runFor(3000);
         await state(page, 'waiting');
         await page.clock.runFor(3100);
@@ -93,7 +101,15 @@ test('offline release archives work as a local file and an installed extension',
         await page.getByRole('button', { name: 'Full view' }).click();
         await page.locator('summary').click();
         await page.locator('#delay').selectOption('2000');
+        await page.locator('#move').selectOption('30');
+        await page.locator('#sound').check();
+        await page.evaluate(() => { Notification.requestPermission = async () => 'denied'; });
+        await page.locator('#notify').click();
+        await page.waitForFunction(() => document.querySelector('#notify-note').textContent.includes('blocked'));
+        assert.equal(await page.locator('#notify').isChecked(), false);
         await page.reload();
+        assert.equal(await page.locator('#move').inputValue(), '30');
+        assert.equal(await page.locator('#sound').isChecked(), true);
         assert.equal(await page.locator('#delay').inputValue(), '2000');
       } finally { await page.close(); }
     });
@@ -279,11 +295,14 @@ test('the web build runs the demo and camera at the GitHub Pages project subpath
   assert.match(uprightArm, /197 129 L 196 132/);
   assert.equal(await page.locator('.pose-reference').evaluate(node => getComputedStyle(node).opacity), '0.58');
   assert.equal(await torso.evaluate(node => getComputedStyle(node).transitionDuration), '0s');
-  assert.equal(await page.locator('.pose-icon-nudge').evaluate(node => getComputedStyle(node).opacity), '1');
+  assert.equal(await page.locator('#tile').getAttribute('data-cue'), 'head');
+  assert.equal(await page.locator('.pose-cue .cue-glyph').count(), 1);
   await page.clock.runFor(10_000);
   await state(page, 'good');
   assert.equal(await torso.evaluate(node => getComputedStyle(node).transform), 'none');
   await page.getByRole('button', { name: 'End demo' }).click();
+  assert.match(await page.title(), /^Posture Bot/);
+  assert.equal(await page.locator('.cue-cards li').count(), 5);
   await start.click();
   await state(page, 'waiting', 35000);
   assert.equal(await page.locator('video').evaluate(v => v.srcObject?.getVideoTracks()[0]?.readyState), 'live');

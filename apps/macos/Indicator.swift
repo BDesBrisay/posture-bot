@@ -1,7 +1,7 @@
 import AppKit
 
 enum Indicator: String {
-    case idle, starting, calibrating, good, pending, bad, waiting, paused, error
+    case idle, starting, calibrating, good, move, pending, bad, waiting, paused, error
 
     var label: String {
         switch self {
@@ -9,6 +9,7 @@ enum Indicator: String {
         case .starting: return "Starting camera"
         case .calibrating: return "Sit comfortably for 3 seconds"
         case .good: return "Good posture"
+        case .move: return "Time to move"
         case .pending: return "Posture changing"
         case .bad: return "Ease back to neutral"
         case .waiting: return "Head and shoulders out of view"
@@ -20,6 +21,7 @@ enum Indicator: String {
     private var color: NSColor {
         switch self {
         case .good: return NSColor(srgbRed: 0.29, green: 0.86, blue: 0.51, alpha: 1)
+        case .move: return NSColor(srgbRed: 0.45, green: 0.72, blue: 1, alpha: 1)
         case .calibrating, .pending, .starting: return NSColor(srgbRed: 1, green: 0.77, blue: 0.29, alpha: 1)
         case .bad: return NSColor(srgbRed: 1, green: 0.41, blue: 0.40, alpha: 1)
         case .idle, .waiting, .paused, .error: return NSColor(white: 0.76, alpha: 1)
@@ -56,6 +58,7 @@ enum Indicator: String {
             }
             switch self {
             case .good: stroke([(3.8, 7), (6.1, 4.9), (10.1, 9.2)])
+            case .move: stroke([(7, 4.2), (7, 9.8)]); stroke([(4.6, 7.6), (7, 9.9), (9.4, 7.6)])
             case .bad, .error: stroke([(7, 10), (7, 6.6)]); stroke([(7, 4.1), (7, 4.3)])
             case .starting, .pending, .calibrating: stroke([(4.4, 6.8), (7, 9.2), (9.6, 6.8)])
             case .paused: stroke([(5.4, 9.2), (5.4, 4.8)]); stroke([(8.6, 9.2), (8.6, 4.8)])

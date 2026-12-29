@@ -1,3 +1,5 @@
+import { CUE_KEYS, CUES } from './cues.js';
+
 // Session history: what was recorded, how it groups into sessions, and what it says.
 // Every edition records the same segments and reads them through summarize(), so the
 // browser panels and the Mac menu always agree.
@@ -21,6 +23,7 @@ const AWAY = 5 * MINUTE;
  *   n     posture nudges
  *   u     longest unbroken upright stretch
  *   b     five-minute buckets: [epoch / BUCKET, tracked, upright, nudges]
+ *   c     nudges by cue, such as { head: 2 }. Segments saved before 2.4 have none.
  */
 function valid(segment) {
   return segment && Number.isFinite(segment.s) && Number.isFinite(segment.e) && segment.e >= segment.s &&
@@ -51,7 +54,7 @@ export class Journal {
 
   begin(monitor, now = Date.now()) {
     this.end(now);
-    this.open = { s: now, e: now, t: 0, g: 0, n: 0, u: 0, b: [] };
+    this.open = { s: now, e: now, t: 0, g: 0, n: 0, u: 0, b: [], c: {} };
     this.segments.push(this.open);
     this.previous = counters(monitor);
     this.run = 0;
@@ -71,7 +74,7 @@ export class Journal {
     this.away = monitor.state === 'waiting';
     if (this.away) return;
     if (now - segment.e > AWAY && segment.t > 0) {
-      segment = this.open = { s: now, e: now, t: 0, g: 0, n: 0, u: 0, b: [] };
+      segment = this.open = { s: now, e: now, t: 0, g: 0, n: 0, u: 0, b: [], c: {} };
       this.segments.push(segment);
       this.run = 0;
     }
@@ -84,6 +87,10 @@ export class Journal {
     if (!LIVE.has(monitor.state)) this.run = 0;
     segment.u = Math.max(segment.u, this.run);
     segment.n += dn;
+    if (dn > 0 && monitor.cue) {
+      segment.c ??= {};
+      segment.c[monitor.cue] = (segment.c[monitor.cue] ?? 0) + dn;
+    }
     if (dt > 0 || dn > 0) {
       const index = Math.floor(now / BUCKET);
       const last = segment.b.at(-1);
@@ -152,7 +159,7 @@ export function groupSessions(segments, breakMs = DEFAULT_BREAK_MINUTES * MINUTE
     let session = sessions.at(-1);
     if (!session || segment.s - session.end > breakMs) {
       session = { start: segment.s, end: segment.e, activeMs: 0, trackedMs: 0, goodMs: 0, nudges: 0,
-        longestMs: 0, parts: [], buckets: [] };
+        longestMs: 0, parts: [], buckets: [], cues: {} };
       sessions.push(session);
     }
     session.end = Math.max(session.end, segment.e);
@@ -163,6 +170,10 @@ export function groupSessions(segments, breakMs = DEFAULT_BREAK_MINUTES * MINUTE
     session.longestMs = Math.max(session.longestMs, segment.u);
     session.parts.push([segment.s, segment.e]);
     session.buckets.push(...segment.b);
+    for (const key of CUE_KEYS) {
+      const count = segment.c?.[key];
+      if (Number.isFinite(count) && count > 0) session.cues[key] = (session.cues[key] ?? 0) + count;
+    }
   }
   for (const session of sessions) {
     session.restarts = session.parts.length - 1;
@@ -195,9 +206,14 @@ export function summarize(segments, { now = Date.now(), breakMinutes = DEFAULT_B
   const hours = Array.from({ length: 24 }, () => ({ trackedMs: 0, goodMs: 0 }));
   const stages = [0, 30, 60, 90].map(from => ({ from, trackedMs: 0, goodMs: 0 }));
   const recent = addDays(today, -27);
+  const weekStart = addDays(today, -6);
+  const cueCounts = {};
   let totalTracked = 0;
   for (const session of sessions) {
     totalTracked += session.trackedMs;
+    if (session.end >= weekStart) {
+      for (const [key, count] of Object.entries(session.cues)) cueCounts[key] = (cueCounts[key] ?? 0) + count;
+    }
     const startDay = dayIndex(session.start);
     if (startDay >= 0 && session.start < addDays(today, 1)) {
       days[startDay].sessions++;
@@ -235,6 +251,10 @@ export function summarize(segments, { now = Date.now(), breakMinutes = DEFAULT_B
   const priorWeek = { trackedMs: sum(days.slice(0, 7), 'trackedMs'), goodMs: sum(days.slice(0, 7), 'goodMs') };
   priorWeek.score = percent(priorWeek.trackedMs, priorWeek.goodMs);
 
+  const cued = Object.values(cueCounts).reduce((total, count) => total + count, 0);
+  const cues = Object.entries(cueCounts).map(([key, count]) => ({ key, count, label: CUES[key].label, share: count / cued }))
+    .sort((a, b) => b.count - a.count);
+
   // A day counts toward the streak with five tracked minutes. Today does not break it until it is over.
   let streak = 0;
   for (let i = days.length - 1; i >= 0; i--) {
@@ -244,7 +264,7 @@ export function summarize(segments, { now = Date.now(), breakMinutes = DEFAULT_B
 
   const current = last && now - last.end <= breakMs ? last : null;
   const summary = {
-    now, breakMinutes, current, last, today: days.at(-1), week, thisWeek, priorWeek, hours, stages, streak,
+    now, breakMinutes, current, last, today: days.at(-1), week, thisWeek, priorWeek, hours, stages, streak, cues,
     recent: sessions.slice(-5).reverse(), sessionCount: sessions.length, totalTrackedMs: totalTracked,
   };
   summary.insights = insights(summary);
@@ -265,7 +285,7 @@ export function duration(ms) {
 }
 
 // Short, specific observations. Each needs enough data to be honest.
-function insights({ thisWeek, priorWeek, hours, stages, today, week, streak }) {
+function insights({ thisWeek, priorWeek, hours, stages, today, week, streak, cues }) {
   const found = [];
   const enough = 30 * MINUTE;
   if (thisWeek.trackedMs >= enough && priorWeek.trackedMs >= enough && thisWeek.score !== priorWeek.score) {
@@ -275,6 +295,11 @@ function insights({ thisWeek, priorWeek, hours, stages, today, week, streak }) {
       text: (change > 0 ? 'Up ' : 'Down ') + Math.abs(change) + ' points from the week before.',
     });
   }
+  const cued = cues.reduce((total, cue) => total + cue.count, 0);
+  if (cued >= 5 && cues[0].share >= 0.4) found.push({
+    tone: 'down',
+    text: Math.round(cues[0].share * 100) + '% of nudges are from ' + CUES[cues[0].key].noun + '. ' + CUES[cues[0].key].tip,
+  });
   const scored = hours.map((hour, i) => ({ ...hour, hour: i })).filter(hour => hour.score !== null);
   if (scored.length >= 3) {
     const worst = scored.reduce((a, b) => (b.score < a.score ? b : a));

@@ -10,6 +10,10 @@
       </div>
       <div class="progress" id="progress"></div>
     </section>
+    <aside class="move-card" id="move-card" aria-label="Movement reminder" hidden>
+      <p id="move-text"></p>
+      <div><button id="move-now" class="primary">Take 5 minutes</button><button id="move-later">In 10 minutes</button></div>
+    </aside>
     <!-- launch actions -->
     <div class="actions">
       <!-- app start -->
@@ -54,6 +58,10 @@
           <figcaption><span>By time of day</span><span class="legend scale">Less upright<i data-step="0"></i><i data-step="1"></i><i data-step="2"></i><i data-step="3"></i><i data-step="4"></i>More</span></figcaption>
           <div class="hour-strip" id="hour-strip"></div>
         </figure>
+        <figure class="cues" id="cue-figure" hidden>
+          <figcaption><span>What sets off your nudges <small id="cue-total"></small></span></figcaption>
+          <ul class="cue-chart" id="cue-chart"></ul>
+        </figure>
         <ul class="insights" id="insights"></ul>
         <p class="empty">Your history builds as you use Posture Bot and stays on this device. Try the demo to preview two sample weeks.</p>
       </div>
@@ -63,10 +71,18 @@
     <details id="settings">
       <summary>Settings &amp; camera preview</summary>
       <div class="settings-body">
+        <h3>Detection</h3>
         <label>Sensitivity <select id="sense"><option value="1.35">Relaxed</option><option value="1" selected>Balanced</option><option value="0.75">Sensitive</option></select></label>
         <label>Alert after <select id="delay"><option value="2000">2 seconds</option><option value="4000" selected>4 seconds</option><option value="7000">7 seconds</option><option value="10000">10 seconds</option></select></label>
+        <h3>Reminders</h3>
+        <label>Remind me to move after sitting for <select id="move"><option value="0">Off</option><option value="30">30 minutes</option><option value="45" selected>45 minutes</option><option value="60">60 minutes</option></select></label>
         <label>Gently pulse on red <input id="pulse" type="checkbox" checked></label>
+        <label>Play a soft sound <input id="sound" type="checkbox"></label>
+        <label>Notify me when this window is in the background <input id="notify" type="checkbox"></label>
+        <p id="notify-note" role="status"></p>
+        <h3>Sessions</h3>
         <label>New session after a break of <select id="break"><option value="10">10 minutes</option><option value="15" selected>15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option></select></label>
+        <h3>Camera</h3>
         <div class="preview">
           <video id="video" autoplay muted playsinline aria-label="Mirrored camera preview"></video>
           <p id="preview-hint">Your camera preview appears here when monitoring.</p>
